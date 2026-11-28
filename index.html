@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="hi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>BolKhata — voice khata for kirana shops</title>
+<meta name="description" content="Speak one mixed sentence — Hinglish, Tanglish, Tenglish, any script — and it becomes a ledger entry with a spoken reply. No backend, works offline (rules parser).">
+<style>
+:root{
+  --bg:#0e1116; --surface:#171c24; --surface2:#20262f; --line:rgba(255,255,255,.08);
+  --text:#edf1f7; --muted:#9aa4b2; --accent:#ffb020; --accent-ink:#221500;
+  --ok:#2ecc71; --ok-ink:#04220f; --danger:#ff6b6b; --chip:#8b5cf6; --chip-ink:#fff;
+  --shadow:0 6px 24px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg:#f2f4f7; --surface:#ffffff; --surface2:#e9edf2; --line:rgba(16,24,40,.10);
+  --text:#101828; --muted:#4a5568; --accent:#b45309; --accent-ink:#fff;
+  --ok:#15803d; --ok-ink:#fff; --danger:#b91c1c; --chip:#6d28d9;
+  --shadow:0 4px 16px rgba(16,24,40,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Bengali","Noto Sans Gurmukhi","Noto Sans Gujarati",sans-serif;
+  font-size:16px; line-height:1.45; padding-bottom:84px;
+}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px}
+header{display:flex;align-items:center;gap:12px;padding:14px 0 6px}
+.logo{width:42px;height:42px;flex:0 0 auto;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff7a00);display:flex;align-items:center;justify-content:center}
+.logo svg{width:24px;height:24px;fill:var(--accent-ink)}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+.tagline{margin:0;font-size:12.5px;color:var(--muted)}
+.hspace{flex:1}
+button{font:inherit;cursor:pointer;color:inherit}
+.iconbtn2{background:var(--surface2);border:1px solid var(--line);border-radius:12px;min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center}
+.iconbtn2 svg{width:22px;height:22px;fill:var(--text)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.view{padding-bottom:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:var(--shadow)}
+.langrow{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.langrow label{font-size:13px;color:var(--muted)}
+select,input[type=text],input[type=password],input[type=number],input[type=url],textarea{
+  width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;min-height:48px;
+}
+textarea{resize:vertical;min-height:56px;line-height:1.4}
+.micwrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0 4px}
+.micbtn{
+  width:124px;height:124px;border-radius:50%;border:none;
+  background:radial-gradient(circle at 30% 25%,#ffc94d,var(--accent) 55%,#e08900);
+  box-shadow:0 10px 30px rgba(255,176,32,.35), inset 0 -4px 10px rgba(0,0,0,.18);
+  display:flex;align-items:center;justify-content:center;
+}
+.micbtn svg{width:52px;height:52px;fill:var(--accent-ink)}
+.micbtn:disabled{filter:grayscale(1);opacity:.5}
+.micbtn.listening{animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{
+  0%{box-shadow:0 10px 30px rgba(255,176,32,.35),0 0 0 0 rgba(255,176,32,.55)}
+  100%{box-shadow:0 10px 30px rgba(255,176,32,.35),0 0 0 26px rgba(255,176,32,0)}
+}
+.status{min-height:24px;text-align:center;color:var(--muted);font-size:14.5px;margin:0}
+.btnrow{display:flex;gap:10px;margin:10px 0}
+.btn{
+  flex:1;min-height:52px;border-radius:14px;border:1px solid var(--line);
+  background:var(--surface2);color:var(--text);font-weight:600;font-size:16px;padding:10px 14px;
+}
+.btn-primary{background:var(--ok);border-color:transparent;color:var(--ok-ink)}
+.btn-accent{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.btn-ghost{background:transparent}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-name{flex:0 0 auto;min-width:120px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid transparent}
+.chip-lang{background:color-mix(in srgb,var(--chip) 22%,transparent);color:var(--text);border-color:var(--chip)}
+.chip-engine{background:var(--surface2);color:var(--muted);border-color:var(--line)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.7}
+.preview .prow{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px dashed var(--line);align-items:baseline}
+.preview .prow:last-child{border-bottom:none}
+.plbl{color:var(--muted);font-size:13.5px;flex:0 0 auto}
+.pval{text-align:right}
+.pval .amt{font-size:24px}
+.mini{font-size:12px;color:var(--muted)}
+.dim{color:var(--muted)}
+.missing{color:var(--danger);font-weight:600}
+#confirmQ{font-size:18px;font-weight:700;text-align:center;margin:12px 0 2px}
+.warn{background:color-mix(in srgb,var(--danger) 14%,transparent);border:1.5px solid var(--danger);color:var(--text);border-radius:12px;padding:10px 12px;font-weight:600;margin:10px 0}
+.saved{background:color-mix(in srgb,var(--ok) 14%,transparent);border:1.5px solid var(--ok)}
+.saved p{margin:0 0 10px;font-weight:600}
+.answer{font-size:19px;font-weight:700;margin:4px 0}
+.askline{margin:4px 0 8px;font-weight:600}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+.b-credit{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
+html[data-theme="dark"] .b-credit{color:#ffc95e}
+.b-payment{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+html[data-theme="dark"] .b-payment{color:#5fe39b}
+.b-intent{background:var(--surface2);color:var(--muted)}
+.entry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px dashed var(--line)}
+.entry:last-child{border-bottom:none}
+.e-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.e-name{font-weight:700}
+.e-item{font-size:13.5px;color:var(--muted)}
+.e-side{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.e-amt{font-size:16px}
+.iconbtn{width:48px;height:48px;border-radius:12px;background:transparent;border:1px solid var(--line);font-size:22px;line-height:1;color:var(--muted)}
+.balrow{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px dashed var(--line);align-items:center}
+.balrow:last-child{border-bottom:none}
+.owe{color:var(--accent)}
+.clearb{color:var(--muted);font-weight:600}
+h2{font-size:15px;margin:16px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13.5px;color:var(--muted)}
+.field span{display:block}
+.radio{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:16px;color:var(--text)}
+.radio input{width:22px;height:22px;accent-color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted);margin:6px 0}
+.flog{padding:6px 0;border-bottom:1px dashed var(--line);word-break:break-all}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tr-ok td:last-child{color:var(--ok);font-weight:700}
+.tr-bad td:last-child{color:var(--danger);font-weight:700}
+#testsSummary{font-size:18px;font-weight:700;margin:10px 0}
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:20;
+}
+.tabbtn{
+  flex:1;max-width:170px;min-height:56px;border:none;background:transparent;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);
+}
+.tabbtn svg{width:24px;height:24px;fill:currentColor}
+.tabbtn .tlbl{font-size:12px;font-weight:600}
+.tabbtn.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.banner{background:color-mix(in srgb,var(--danger) 12%,transparent);border:1px solid var(--danger);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm-7 9a1 1 0 0 1 2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A7 7 0 0 0 19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0z"/></svg>
+  </div>
+  <div>
+    <h1>BolKhata</h1>
+    <p class="tagline">Bolo — khata likh gaya. Speak, it's written.</p>
+  </div>
+  <div class="hspace"></div>
+  <button class="iconbtn2" id="themeBtn" aria-pressed="true" aria-label="Toggle dark mode" title="Dark mode">
+    <svg viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 1 6-6 1 1 0 0 0 2 0 8 8 0 1 0-8 8 1 1 0 0 0 0-2z"/></svg>
+  </button>
+</header>
+
+<main>
+<!-- ============ SPEAK ============ -->
+<section id="view-speak" class="view">
+  <div class="langrow">
+    <label for="langSel" id="langLabel">Language (speech + replies)</label>
+    <select id="langSel" aria-describedby="langHint"></select>
+    <p class="note" id="langHint">Understands every language at once — this only picks the voice that listens and replies.</p>
+  </div>
+  <div class="micwrap">
+    <button class="micbtn" id="micBtn" aria-label="Speak now">
+      <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm-7 9a1 1 0 0 1 2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A7 7 0 0 0 19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0z"/></svg>
+    </button>
+    <p class="status" id="micStatus">Tap the mic and speak</p>
+  </div>
+  <div class="btnrow">
+    <button class="btn btn-accent" id="demoBtn">Demo (no mic)</button>
+    <button class="btn" id="manualBtn">Enter manually</button>
+  </div>
+
+  <div class="card" id="fixCard" hidden>
+    <div class="chips">
+      <span class="chip chip-lang" id="langChip">—</span>
+      <span class="chip chip-engine" id="engineChip">Rules parser</span>
+    </div>
+    <textarea id="transcriptBox" rows="2" aria-label="Transcript, tap to fix"></textarea>
+    <div id="ambiguousBox" hidden></div>
+    <div class="preview" id="preview" aria-live="polite"></div>
+    <p id="confirmQ"></p>
+    <div class="warn" id="warnBox" hidden></div>
+    <div class="btnrow">
+      <button class="btn btn-primary" id="saveBtn">Save</button>
+      <button class="btn btn-ghost" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="card saved" id="savedCard" hidden>
+    <p id="savedMsg"></p>
+    <div class="btnrow"><button class="btn btn-ghost" id="undoBtn">Undo</button></div>
+  </div>
+
+  <div class="card" id="answerCard" hidden></div>
+
+  <div class="card" id="manualCard" hidden>
+    <div class="field"><span>Transcript</span><input type="text" id="m_transcript"></div>
+    <div class="field"><span id="m_name_lbl">Customer</span>
+      <input type="text" id="m_name" list="custList" autocomplete="off">
+      <datalist id="custList"></datalist>
+    </div>
+    <div class="field"><span>Amount</span><input type="number" id="m_amount" inputmode="numeric" min="0"></div>
+    <div class="field"><span>Type</span>
+      <select id="m_type"><option value="credit">బాకీ / సరుకులు ఇచ్చారు (Customer took goods — Credit / Udhaar)</option><option value="payment">నగదు / డబ్బులు వచ్చాయి (Customer paid cash — Payment received)</option></select>
+    </div>
+    <div class="field"><span>Item</span>
+      <input type="text" id="m_item" list="itemList" autocomplete="off">
+      <datalist id="itemList"><option>rice</option><option>sugar</option><option>oil</option><option>dal</option><option>salt</option><option>tea</option><option>soap</option><option>atta</option><option>milk</option></datalist>
+    </div>
+    <div class="btnrow" style="gap:10px">
+      <div style="flex:1"><span class="mini">Qty</span><input type="number" id="m_qty" inputmode="decimal" min="0" step="0.5"></div>
+      <div style="flex:1"><span class="mini">Unit</span>
+        <select id="m_unit"><option value="kg">kg</option><option value="litre">litre</option><option value="packet">packet</option><option value="dozen">dozen</option><option value="piece">piece</option><option value="gram">gram</option></select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn btn-primary" id="m_save">Save</button>
+      <button class="btn btn-ghost" id="m_cancel">Cancel</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEDGER ============ -->
+<section id="view-ledger" class="view" hidden>
+  <div class="card">
+    <p class="answer" id="todayTotal">Today</p>
+  </div>
+  <h2 id="entriesTitle">Today's entries</h2>
+  <div class="card" id="entriesList"></div>
+  <h2 id="balancesTitle">Balances</h2>
+  <div class="card" id="balancesList"></div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="view-settings" class="view" hidden>
+  <div class="card">
+    <p class="askline" id="setLangTitle">Language (speech + replies)</p>
+    <p class="note">Change it on the Speak tab — one dropdown sets the listening voice and the reply language, never the vocabulary.</p>
+    <p class="askline" id="setStyleTitle">Reply style</p>
+    <label class="radio"><input type="radio" name="style" id="styleMixed"><span>Mixed like me</span></label>
+    <label class="radio"><input type="radio" name="style" id="stylePure"><span>Pure language</span></label>
+  </div>
+  <div class="card">
+    <p class="askline" id="setAiTitle">AI normaliser (optional, bring your own key)</p>
+    <p class="note" id="aiNote">Key is stored only in this browser.</p>
+    <div class="field"><span>API key</span><input type="password" id="aiKey" autocomplete="off"></div>
+    <div class="field"><span>Endpoint</span><input type="url" id="aiEndpoint" placeholder="https://api.openai.com/v1/chat/completions"></div>
+    <div class="field"><span>Model</span><input type="text" id="aiModel" placeholder="gpt-4o-mini"></div>
+  </div>
+  <div class="card">
+    <div class="btnrow">
+      <button class="btn btn-ghost" id="themeBtn2">Dark mode</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="exportBtn">Export CSV</button>
+      <button class="btn btn-danger" id="resetBtn">Reset demo data</button>
+    </div>
+  </div>
+  <div class="card">
+    <p class="askline" id="failedTitle">Failed transcripts log</p>
+    <div id="failedList"></div>
+    <div class="btnrow"><button class="btn btn-ghost" id="clearLogBtn">Clear</button></div>
+  </div>
+  <div class="card">
+    <p class="askline"><a href="#tests" id="testsLink" style="color:var(--accent)">Tests</a> — 31 parser cases, pass/fail</p>
+  </div>
+</section>
+
+<!-- ============ TESTS (hidden view, #tests) ============ -->
+<section id="view-tests" class="view" hidden>
+  <div class="card">
+    <p id="testsSummary"></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Transcript</th><th>Expected</th><th>Got</th><th>—</th></tr></thead>
+        <tbody id="testsBody"></tbody>
+      </table>
+    </div>
+    <div class="btnrow">
+      <button class="btn" id="rerunTestsBtn">Re-run</button>
+      <button class="btn btn-ghost" id="copyTestsBtn">Copy as markdown</button>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<nav class="tabbar" role="tablist">
+  <button class="tabbtn active" id="tab-speak" data-view="speak" role="tab">
+    <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm-7 9a1 1 0 0 1 2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A7 7 0 0 0 19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0z"/></svg>
+    <span class="tlbl">Speak</span>
+  </button>
+  <button class="tabbtn" id="tab-ledger" data-view="ledger" role="tab">
+    <svg viewBox="0 0 24 24"><path d="M5 3h13a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 4v2h8V7H8zm0 4v2h8v-2H8zm0 4v2h5v-2H8z"/></svg>
+    <span class="tlbl">Khata</span>
+  </button>
+  <button class="tabbtn" id="tab-settings" data-view="settings" role="tab">
+    <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9.4 5.6l-2-.3a7 7 0 0 0 0-2.6l2-.3a1 1 0 0 0 .8-1.1l-.3-1.6a1 1 0 0 0-1.1-.8l-2 .5a7 7 0 0 0-1.8-1.8l.5-2a1 1 0 0 0-.8-1.1l-1.6-.3a1 1 0 0 0-1.1.8l-.3 2a7 7 0 0 0-2.6 0l-.3-2a1 1 0 0 0-1.1-.8l-1.6.3a1 1 0 0 0-.8 1.1l.5 2A7 7 0 0 0 5.2 7l-2-.5a1 1 0 0 0-1.1.8l-.3 1.6a1 1 0 0 0 .8 1.1l2 .3a7 7 0 0 0 0 2.6l-2 .3a1 1 0 0 0-.8 1.1l.3 1.6a1 1 0 0 0 1.1.8l2-.5a7 7 0 0 0 1.8 1.8l-.5 2a1 1 0 0 0 .8 1.1l1.6.3a1 1 0 0 0 1.1-.8l.3-2a7 7 0 0 0 2.6 0l.3 2a1 1 0 0 0 1.1.8l1.6-.3a1 1 0 0 0 .8-1.1l-.5-2a7 7 0 0 0 1.8-1.8l2 .5a1 1 0 0 0 1.1-.8l.3-1.6a1 1 0 0 0-.8-1.1z" transform="translate(0 .4)"/></svg>
+    <span class="tlbl">Settings</span>
+  </button>
+</nav>
+
+<div id="live" class="visually-hidden" aria-live="polite"></div>
+<script>
+//<<PARSER
+'use strict';
+/* ================================================================
+   BolKhata code-mixed parser — pure functions, no DOM.
+   Understands one sentence mixing English + Indian languages,
+   in Roman script and/or native script. Language-agnostic.
+   ================================================================ */
+
+// ---------------- digit normalisation ----------------
+const RK_DIGIT_RANGES = [
+  [0x966,0x96F],[0x9E6,0x9EF],[0xA66,0xA6F],[0xAE6,0xAEF],[0xB66,0xB6F],
+  [0xBE6,0xBEF],[0xC66,0xC6F],[0xCE6,0xCEF],[0xD66,0xD6F],
+  [0x660,0x669],[0x6F0,0x6F9],[0xFF10,0xFF19]
+];
+function normalizeDigits(s){
+  let out = '';
+  for (const ch of String(s)){
+    const cp = ch.codePointAt(0);
+    let d = null;
+    for (const r of RK_DIGIT_RANGES){ if (cp >= r[0] && cp <= r[1]){ d = cp - r[0]; break; } }
+    out += (d !== null) ? String(d) : ch;
+  }
+  return out;
+}
+
+function detectScript(s){
+  for (const ch of String(s)){
+    const cp = ch.codePointAt(0);
+    if (cp>=0x900 && cp<=0x97F) return 'hi';
+    if (cp>=0x980 && cp<=0x9FF) return 'bn';
+    if (cp>=0xA00 && cp<=0xA7F) return 'pa';
+    if (cp>=0xA80 && cp<=0xAFF) return 'gu';
+    if (cp>=0xB80 && cp<=0xBFF) return 'ta';
+    if (cp>=0xC00 && cp<=0xC7F) return 'te';
+    if (cp>=0xC80 && cp<=0xCFF) return 'kn';
+    if (cp>=0xD00 && cp<=0xD7F) return 'ml';
+  }
+  return null;
+}
+
+// ---------------- number word lexicon ----------------
+// kinds: d=digit(0-99, may be 0.5/1.5/2.5), h=x100, t=x1000, L=x1e5, C=x1e7,
+//        f1=dedh(1.5), f2=dhai(2.5), mh=saade(+0.5 on next), qp=sava(+0.25), qm=paune(-0.25)
+const RK_NUMWORDS = Object.create(null);
+function nw(words, v, k, langs){
+  for (const w of words){
+    const prev = RK_NUMWORDS[w];
+    if (prev && (prev.v !== v || prev.k !== k)) { /* keep first, values agree in practice */ }
+    if (prev){
+      for (const l of langs) if (prev.l.indexOf(l) < 0) prev.l.push(l);
+    } else {
+      RK_NUMWORDS[w] = { v, k, l: langs.slice() };
+    }
+  }
+}
+
+// English
+nw(['one'],1,'d',['en']); nw(['two'],2,'d',['en']); nw(['three'],3,'d',['en']); nw(['four'],4,'d',['en']);
+nw(['five'],5,'d',['en']); nw(['six'],6,'d',['en']); nw(['seven'],7,'d',['en']); nw(['eight'],8,'d',['en']);
+nw(['nine'],9,'d',['en']); nw(['ten'],10,'d',['en']); nw(['eleven'],11,'d',['en']); nw(['twelve'],12,'d',['en']);
+nw(['thirteen'],13,'d',['en']); nw(['fourteen'],14,'d',['en']); nw(['fifteen'],15,'d',['en']);
+nw(['sixteen'],16,'d',['en']); nw(['seventeen'],17,'d',['en']); nw(['eighteen'],18,'d',['en']);
+nw(['nineteen'],19,'d',['en']); nw(['twenty'],20,'d',['en']); nw(['thirty'],30,'d',['en']);
+nw(['forty'],40,'d',['en']); nw(['fifty'],50,'d',['en']); nw(['sixty'],60,'d',['en']);
+nw(['seventy'],70,'d',['en']); nw(['eighty'],80,'d',['en']); nw(['ninety'],90,'d',['en']);
+nw(['hundred'],100,'h',['en']); nw(['thousand'],1000,'t',['en']);
+nw(['lakh','lakhs'],100000,'L',['en','hi','bn']); nw(['crore','crores'],10000000,'C',['en','hi']);
+
+// Hindi (roman + Devanagari)
+nw(['ek'],1,'d',['hi','bn','gu','pa','mr']); nw(['एक'],1,'d',['hi','mr']);
+nw(['do'],2,'d',['hi','pa']); nw(['दो'],2,'d',['hi','mr']); nw(['don'],2,'d',['mr']);
+nw(['teen'],3,'d',['hi','mr']); nw(['tin'],3,'d',['bn','pa']); nw(['तीन'],3,'d',['hi','mr']);
+nw(['char','chaar'],4,'d',['hi','gu']); nw(['चार'],4,'d',['hi','mr']);
+nw(['paanch','panch'],5,'d',['hi','gu']); nw(['pach','paach'],5,'d',['mr']);
+nw(['पाँच','पांच','पाच'],5,'d',['hi','mr']);
+nw(['chhah'],6,'d',['hi']); nw(['chhe'],6,'d',['gu','pa']); nw(['chha'],6,'d',['gu']);
+nw(['छह'],6,'d',['hi']); nw(['saha','saha'],6,'d',['mr']); nw(['सहा'],6,'d',['mr']);
+nw(['saat'],7,'d',['hi','gu']); nw(['सात'],7,'d',['hi','mr']);
+nw(['sat','satt'],7,'d',['bn','pa']); nw(['aath'],8,'d',['hi','gu']); nw(['आठ'],8,'d',['hi','mr']);
+nw(['ath'],8,'d',['pa','bn','gu']); nw(['aat'],8,'d',['bn']);
+nw(['nau'],9,'d',['hi']); nw(['नौ'],9,'d',['hi','mr']);
+nw(['das','dus'],10,'d',['hi']); nw(['daha'],10,'d',['mr']);
+nw(['दस','दहा'],10,'d',['hi','mr']);
+nw(['gyarah'],11,'d',['hi']); nw(['बारह'],12,'d',['hi']); nw(['barah'],12,'d',['hi']);
+nw(['terah'],13,'d',['hi']); nw(['chaudah'],14,'d',['hi']); nw(['pandrah'],15,'d',['hi']);
+nw(['solah'],16,'d',['hi']); nw(['satrah'],17,'d',['hi']); nw(['atharah'],18,'d',['hi']);
+nw(['unnis','unnees'],19,'d',['hi']); nw(['unni'],19,'d',['hi']);
+nw(['bees','bis'],20,'d',['hi']); nw(['vis'],20,'d',['gu','mr']); nw(['बीस','वीस'],20,'d',['hi','mr']);
+nw(['tees','tris'],30,'d',['hi','gu','mr']); nw(['तीस','त्रीस'],30,'d',['hi','mr']);
+nw(['chaalis','chalis'],40,'d',['hi','gu','mr']); nw(['चालीस'],40,'d',['hi','mr']);
+nw(['pachaas','panchas'],50,'d',['hi','gu']); nw(['pannas'],50,'d',['mr']);
+nw(['पचास','पन्नास'],50,'d',['hi','mr']);
+nw(['saath'],60,'d',['hi','gu','mr']); nw(['साठ'],60,'d',['hi','mr']);
+nw(['sattar'],70,'d',['hi','gu']); nw(['सत्तर'],70,'d',['hi','mr']);
+nw(['assi'],80,'d',['hi','bn']); nw(['ashi'],80,'d',['mr']); nw(['अस्सी','अशी'],80,'d',['hi','mr']);
+nw(['nabbe'],90,'d',['hi','pa','mr']); nw(['नब्बे'],90,'d',['hi','mr']);
+nw(['sau'],100,'h',['hi','pa']); nw(['सौ'],100,'h',['hi','mr']);
+nw(['shambhar'],100,'h',['mr']); nw(['शंभर'],100,'h',['mr']);
+nw(['hazaar','hajaar'],1000,'t',['hi','pa']); nw(['hazar'],1000,'t',['gu','mr','bn']);
+nw(['हज़ार','हजार'],1000,'t',['hi','mr']);
+nw(['lakh'],100000,'L',['hi']); nw(['लाख'],100000,'L',['hi','mr']);
+nw(['crore'],10000000,'C',['hi']); nw(['करोड़'],10000000,'C',['hi']);
+nw(['dedh'],1.5,'f1',['hi','pa']); nw(['डेढ़'],1.5,'f1',['hi']);
+nw(['dhai','dhaai'],2.5,'f2',['hi','pa']); nw(['ढाई'],2.5,'f2',['hi']);
+nw(['aadha','aadhaa'],0.5,'d',['hi']); nw(['आधा'],0.5,'d',['hi']);
+nw(['saade','sadhe','sarhe'],0,'mh',['hi','mr']); nw(['साढ़े'],0,'mh',['hi','mr']);
+nw(['sava','sawa','sawaa'],0,'qp',['hi','gu','pa']); nw(['सवा'],0,'qp',['hi']);
+nw(['paune'],0,'qm',['hi','gu','pa']); nw(['पौने'],0,'qm',['hi']);
+
+// Tamil (roman + native)
+nw(['onru','ondru','onnu'],1,'d',['ta','ml']); nw(['ஒன்று','ஒண்ணு'],1,'d',['ta']);
+nw(['randu','irandu'],2,'d',['ta','ml']); nw(['இரண்டு','ரண்டு'],2,'d',['ta']);
+nw(['moonru','moondru','moonu'],3,'d',['ta','ml','kn']); nw(['மூன்று','மூண்று'],3,'d',['ta']);
+nw(['naalu','nalu'],4,'d',['ta','ml']); nw(['நான்கு','நாலு'],4,'d',['ta']);
+nw(['anju','aindhu'],5,'d',['ta','ml']); nw(['ஐந்து'],5,'d',['ta']);
+nw(['aaru','aru'],6,'d',['ta','te','ml']); nw(['ஆறு'],6,'d',['ta']);
+nw(['elu','ezhu'],7,'d',['ta','ml','kn']); nw(['ஏழு'],7,'d',['ta']);
+nw(['ettu','entu'],8,'d',['ta','ml','kn']); nw(['எட்டு'],8,'d',['ta']);
+nw(['onbadu','onpadu','onbathu'],9,'d',['ta']); nw(['ஒன்பது'],9,'d',['ta']);
+nw(['pathu','pattu','patthu'],10,'d',['ta','ml']); nw(['பத்து'],10,'d',['ta']);
+nw(['irupadu','irupathu','irubathu'],20,'d',['ta']); nw(['இருபது'],20,'d',['ta']);
+nw(['muppadu','muppathu','mubathu'],30,'d',['ta']); nw(['முப்பது'],30,'d',['ta']);
+nw(['nappadu','naappadu','naarpadu'],40,'d',['ta']); nw(['நாற்பது'],40,'d',['ta']);
+nw(['aimpadu','aimbadu','aimbadhu'],50,'d',['ta']); nw(['ஐம்பது'],50,'d',['ta']);
+nw(['arupadu','arrupadu'],60,'d',['ta']); nw(['அறுபது'],60,'d',['ta']);
+nw(['ezhupadu','elupadu'],70,'d',['ta']); nw(['எழுபது'],70,'d',['ta']);
+nw(['enbadu','enpadu'],80,'d',['ta']); nw(['எண்பது'],80,'d',['ta']);
+nw(['tonnuru','thonnuru','thonuru'],90,'d',['ta','ml']); nw(['தொண்ணூறு'],90,'d',['ta']);
+nw(['nooru','nuuru','noorru'],100,'h',['ta','kn','ml']);
+nw(['நூறு','நூற்று'],100,'h',['ta']);
+nw(['aayiram','ayiram'],1000,'t',['ta']); nw(['ஆயிரம்'],1000,'t',['ta']);
+nw(['latcham','laksham'],100000,'L',['ta','ml']); nw(['லட்சம்'],100000,'L',['ta']);
+
+// Telugu (roman + native)
+nw(['okati','okate'],1,'d',['te']); nw(['ఒకటి'],1,'d',['te']);
+nw(['rendu'],2,'d',['te']); nw(['రెండు'],2,'d',['te']);
+nw(['moodu','muudu'],3,'d',['te']); nw(['మూడు'],3,'d',['te']);
+nw(['naalugu'],4,'d',['te']); nw(['నాలుగు'],4,'d',['te']);
+nw(['aidu'],5,'d',['te','kn']); nw(['ఐదు'],5,'d',['te']);
+nw(['ఆరు'],6,'d',['te']);
+nw(['yedu','aedu'],7,'d',['te']); nw(['ఏడు'],7,'d',['te']);
+nw(['enimidi'],8,'d',['te']); nw(['ఎనిమిది'],8,'d',['te']);
+nw(['tommidi'],9,'d',['te']); nw(['తొమ్మిది'],9,'d',['te']);
+nw(['padi'],10,'d',['te']); nw(['పది'],10,'d',['te']);
+nw(['iravai','iruvai'],20,'d',['te']); nw(['ఇరవై'],20,'d',['te']);
+nw(['muppai'],30,'d',['te']); nw(['ముప్పై'],30,'d',['te']);
+nw(['nalabhai'],40,'d',['te']); nw(['నలభై'],40,'d',['te']);
+nw(['yabhai','abhai'],50,'d',['te']); nw(['యాభై'],50,'d',['te']);
+nw(['arabhai'],60,'d',['te']); nw(['అరవై'],60,'d',['te']);
+nw(['dabbhai'],70,'d',['te']); nw(['డెబ్భై'],70,'d',['te']);
+nw(['enabhai'],80,'d',['te']); nw(['ఎనభై'],80,'d',['te']);
+nw(['tombhai'],90,'d',['te']); nw(['తొంభై'],90,'d',['te']);
+nw(['noothu','noota'],100,'h',['te']); nw(['నూరు','నూట'],100,'h',['te']);
+nw(['veyyi','veyee'],1000,'t',['te']); nw(['వెయ్యి'],1000,'t',['te']);
+nw(['laksha'],100000,'L',['te','kn']); nw(['లక్ష'],100000,'L',['te']);
+
+// Kannada (roman + native)
+nw(['ondu'],1,'d',['kn']); nw(['ಒಂದು'],1,'d',['kn']);
+nw(['eradu'],2,'d',['kn']); nw(['ಎರಡು'],2,'d',['kn']);
+nw(['mooru'],3,'d',['kn']); nw(['ಮೂರು'],3,'d',['kn']);
+nw(['naalku','nalku'],4,'d',['kn']); nw(['ನಾಲ್ಕು'],4,'d',['kn']);
+nw(['ಐದು'],5,'d',['kn']); nw(['ಆರು'],6,'d',['kn']);
+nw(['ಏಳು'],7,'d',['kn']); nw(['ಎಂಟು'],8,'d',['kn']);
+nw(['ombattu'],9,'d',['kn']); nw(['ಒಂಬತ್ತು'],9,'d',['kn']);
+nw(['hattu'],10,'d',['kn']); nw(['ಹತ್ತು'],10,'d',['kn']);
+nw(['ippattu','ipattu'],20,'d',['kn']); nw(['ಇಪ್ಪತ್ತು'],20,'d',['kn']);
+nw(['moovattu'],30,'d',['kn']); nw(['ಮೂವತ್ತು'],30,'d',['kn']);
+nw(['nalavattu'],40,'d',['kn']); nw(['ನಲವತ್ತು'],40,'d',['kn']);
+nw(['aivattu'],50,'d',['kn']); nw(['ಐವತ್ತು'],50,'d',['kn']);
+nw(['aravattu'],60,'d',['kn']); nw(['ಅರವತ್ತು'],60,'d',['kn']);
+nw(['eppattu'],70,'d',['kn']); nw(['ಎಪ್ಪತ್ತು'],70,'d',['kn']);
+nw(['embattu','yembattu'],80,'d',['kn']); nw(['ಎಂಬತ್ತು'],80,'d',['kn']);
+nw(['tombattu','totombattu'],90,'d',['kn']); nw(['ತೊಂಬತ್ತು'],90,'d',['kn']);
+nw(['ನೂರು'],100,'h',['kn']);
+nw(['saavira','savira'],1000,'t',['kn']); nw(['ಸಾವಿರ'],1000,'t',['kn']);
+nw(['ಲಕ್ಷ'],100000,'L',['kn']);
+
+// Malayalam (roman + native)
+nw(['அரை'],0.5,'d',['ta']); nw(['arai'],0.5,'d',['ta','ml']);
+nw(['അര'],0.5,'d',['ml']);
+nw(['ഒന്ന്'],1,'d',['ml']);
+nw(['രണ്ട്'],2,'d',['ml']);
+nw(['മൂന്ന്'],3,'d',['ml']);
+nw(['നാല്'],4,'d',['ml']);
+nw(['അഞ്ച്'],5,'d',['ml']);
+nw(['ആറ്'],6,'d',['ml']);
+nw(['ഏഴ്'],7,'d',['ml']);
+nw(['എട്ട്'],8,'d',['ml']);
+nw(['onpatu','onbadu'],9,'d',['ml']); nw(['ഒൻപത്'],9,'d',['ml']);
+nw(['പത്ത്'],10,'d',['ml']);
+nw(['irupattu'],20,'d',['ml']); nw(['ഇരുപത്'],20,'d',['ml']);
+nw(['muppathu'],30,'d',['ml']); nw(['മുപ്പത്'],30,'d',['ml']);
+nw(['nalpathu'],40,'d',['ml']); nw(['നാല്പത്'],40,'d',['ml']);
+nw(['ambadu','ampadu'],50,'d',['ml']); nw(['അമ്പത്'],50,'d',['ml']);
+nw(['arupattu'],60,'d',['ml']); nw(['അറുപത്'],60,'d',['ml']);
+nw(['elupattu','ezhupatu'],70,'d',['ml']); nw(['എഴുപത്'],70,'d',['ml']);
+nw(['enpatu'],80,'d',['ml']); nw(['എൺപത്'],80,'d',['ml']);
+nw(['തൊണ്ണൂറ്'],90,'d',['ml']);
+nw(['നൂറ്'],100,'h',['ml']);
+nw(['aayiram'],1000,'t',['ml']); nw(['ആയിരം'],1000,'t',['ml']);
+nw(['ലക്ഷം'],100000,'L',['ml']);
+
+// Bengali (roman + native)
+nw(['dui'],2,'d',['bn']); nw(['দুই'],2,'d',['bn']);
+nw(['chhoy','choy'],6,'d',['bn']); nw(['ছয়'],6,'d',['bn']);
+nw(['noy'],9,'d',['bn']); nw(['দশ'],10,'d',['bn']);
+nw(['dosh'],10,'d',['bn']);
+nw(['kuri'],20,'d',['bn']); nw(['বিশ'],20,'d',['bn']);
+nw(['tirish','trish_bn'],30,'d',['bn']); nw(['ত্রিশ'],30,'d',['bn']);
+nw(['challish','chollish'],40,'d',['bn']); nw(['চল্লিশ'],40,'d',['bn']);
+nw(['ponchash','panchash'],50,'d',['bn']); nw(['পঞ্চাশ'],50,'d',['bn']);
+nw(['shat','shaat'],60,'d',['bn']); nw(['ষাট'],60,'d',['bn']);
+nw(['sattor'],70,'d',['bn']); nw(['সত্তর'],70,'d',['bn']);
+nw(['nobboy'],90,'d',['bn']); nw(['নব্বই'],90,'d',['bn']);
+nw(['sho','shoo','shoto'],100,'h',['bn']); nw(['শত'],100,'h',['bn']);
+nw(['হাজার'],1000,'t',['bn']); nw(['লক্ষ'],100000,'L',['bn']);
+
+// Gujarati (roman + native)
+nw(['be'],2,'d',['gu']); nw(['બે'],2,'d',['gu']);
+nw(['tran','traan'],3,'d',['gu']); nw(['ત્રણ'],3,'d',['gu']);
+nw(['ચાર'],4,'d',['gu']); nw(['પાંચ'],5,'d',['gu']);
+nw(['છ'],6,'d',['gu']); nw(['સાત'],7,'d',['gu']);
+nw(['આઠ'],8,'d',['gu']); nw(['nav'],9,'d',['gu']); nw(['નવ'],9,'d',['gu']);
+nw(['દસ'],10,'d',['gu']);
+nw(['વીસ'],20,'d',['gu']); nw(['ત્રીસ'],30,'d',['gu']);
+nw(['ચાળીસ'],40,'d',['gu']); nw(['પચાસ'],50,'d',['gu']);
+nw(['સાઠ'],60,'d',['gu']); nw(['સત્તર'],70,'d',['gu']);
+nw(['so'],100,'h',['gu']); nw(['સો'],100,'h',['gu']);
+nw(['હજાર'],1000,'t',['gu']); nw(['લાખ'],100000,'L',['gu']);
+
+// Punjabi (roman + native)
+nw(['ik','ikk'],1,'d',['pa']); nw(['ਇੱਕ'],1,'d',['pa']);
+nw(['ਦੋ'],2,'d',['pa']); nw(['ਤਿੰਨ'],3,'d',['pa']);
+nw(['ਚਾਰ'],4,'d',['pa']); nw(['panj','punj'],5,'d',['pa']); nw(['ਪੰਜ'],5,'d',['pa']);
+nw(['ਛੇ'],6,'d',['pa']); nw(['ਸੱਤ'],7,'d',['pa']);
+nw(['ਅੱਠ'],8,'d',['pa']); nw(['ਨੌਂ'],9,'d',['pa']);
+nw(['ਦਸ'],10,'d',['pa']); nw(['vih'],20,'d',['pa']); nw(['ਵੀਹ'],20,'d',['pa']);
+nw(['tih'],30,'d',['pa']); nw(['chali'],40,'d',['pa']);
+nw(['panjah'],50,'d',['pa']); nw(['sath'],60,'d',['pa']);
+nw(['satter'],70,'d',['pa']); nw(['assii'],80,'d',['pa']);
+nw(['ਸੌ'],100,'h',['pa']); nw(['ਹਜ਼ਾਰ'],1000,'t',['pa']); nw(['ਲੱਖ'],100000,'L',['pa']);
+
+// ---------------- word lexicon (units, items, currency, intents) ----------------
+// c: unit, item, generic, cur, credit, payment, gave, cash, undo, query,
+//    balance, today, total, yes, no ; x = extra (canonical value); l = languages
+// NOTE: tags are per-language so the language-mix chip stays honest.
+const RK_WORDS = Object.create(null);
+function wl(words, c, x, langs){
+  for (const w of words){
+    const prev = RK_WORDS[w];
+    if (prev){
+      if (prev.c !== c) continue; // first class wins
+      for (const l of langs) if (prev.l.indexOf(l) < 0) prev.l.push(l);
+    } else RK_WORDS[w] = { c, x: x === undefined ? null : x, l: langs.slice() };
+  }
+}
+
+// units (Roman-script loanwords are tagged hi/en, not all 10 languages)
+wl(['kilo','kilos','kg','kgs','kilogram','kilograms'],'unit','kg',['en','hi']);
+wl(['किलो'],'unit','kg',['hi']); wl(['கிலோ'],'unit','kg',['ta']); wl(['కిలో'],'unit','kg',['te']);
+wl(['ಕಿಲೋ'],'unit','kg',['kn']); wl(['കിലോ'],'unit','kg',['ml']); wl(['কেজি','keji'],'unit','kg',['bn']);
+wl(['કિલો'],'unit','kg',['gu']); wl(['ਕਿਲੋ'],'unit','kg',['pa']);
+wl(['litre','liter','ltr','lt'],'unit','litre',['en','hi']);
+wl(['लीटर'],'unit','litre',['hi']); wl(['லிட்டர்'],'unit','litre',['ta']); wl(['లీటర్'],'unit','litre',['te']);
+wl(['ಲೀಟರ್'],'unit','litre',['kn']); wl(['ലിറ്റർ'],'unit','litre',['ml']); wl(['লিটার','litar'],'unit','litre',['bn']);
+wl(['લિટર'],'unit','litre',['gu']); wl(['ਲੀਟਰ'],'unit','litre',['pa']);
+wl(['packet','packets','pkt','pack'],'unit','packet',['en','hi']);
+wl(['पैकेट'],'unit','packet',['hi']); wl(['பாக்கெட்'],'unit','packet',['ta']); wl(['ప్యాకెట్'],'unit','packet',['te']);
+wl(['ಪ್ಯಾಕೆಟ್'],'unit','packet',['kn']); wl(['പാക്കറ്റ്'],'unit','packet',['ml']); wl(['প্যাকেট'],'unit','packet',['bn']);
+wl(['પેકેટ'],'unit','packet',['gu']); wl(['ਪੈਕੇਟ'],'unit','packet',['pa']);
+wl(['dozen'],'unit','dozen',['en']);
+wl(['darjan','दर्जन'],'unit','dozen',['hi']); wl(['டஜன்'],'unit','dozen',['ta']); wl(['డజను'],'unit','dozen',['te']);
+wl(['ಡಜನ್'],'unit','dozen',['kn']); wl(['ഡസൻ'],'unit','dozen',['ml']); wl(['ডজন'],'unit','dozen',['bn']);
+wl(['ડઝન'],'unit','dozen',['gu']); wl(['ਦਰਜਨ'],'unit','dozen',['pa']);
+wl(['piece','pieces','pcs','nos'],'unit','piece',['en']);
+wl(['gram','grams'],'unit','gram',['en']);
+wl(['ग्राम'],'unit','gram',['hi']); wl(['கிராம்'],'unit','gram',['ta']); wl(['గ్రాము'],'unit','gram',['te']);
+wl(['ಗ್ರಾಂ'],'unit','gram',['kn']); wl(['ഗ്രാം'],'unit','gram',['ml']);
+
+// items -> canonical English, tagged per language
+wl(['rice'],'item','rice',['en']);
+wl(['chawal','chaawal','चावल'],'item','rice',['hi','pa']);
+wl(['arisi','அரிசி','அரி'],'item','rice',['ta']);
+wl(['biyyam','బియ్యం'],'item','rice',['te']);
+wl(['ari'],'item','rice',['ml']);
+wl(['akki','ಅಕ್ಕಿ'],'item','rice',['kn']);
+wl(['chal','চাল'],'item','rice',['bn']);
+wl(['tandul','तांदूळ'],'item','rice',['mr']);
+wl(['chokha','ચોખા'],'item','rice',['gu']);
+wl(['sugar'],'item','sugar',['en']);
+wl(['cheeni','chini_hi','चीनी'],'item','sugar',['hi']);
+wl(['sakkarai','சர்க்கரை'],'item','sugar',['ta']);
+wl(['chakkera','చక్కెర'],'item','sugar',['te']);
+wl(['sakkare','ಸಕ್ಕರೆ'],'item','sugar',['kn']);
+wl(['panchasara','പഞ്ചസാര'],'item','sugar',['ml']);
+wl(['sakhar','साखर'],'item','sugar',['mr']);
+wl(['khand','ખાંડ'],'item','sugar',['gu']);
+wl(['chini_bn','চিনি'],'item','sugar',['bn']);
+wl(['oil'],'item','oil',['en']);
+wl(['tel_hi','तेल'],'item','oil',['hi']);
+wl(['ennai','எண்ணெய்'],'item','oil',['ta']);
+wl(['nune','నూనె'],'item','oil',['te']);
+wl(['enne','ಎಣ್ಣೆ'],'item','oil',['kn']);
+wl(['enna_ml','എണ്ണ'],'item','oil',['ml']);
+wl(['dal','daal','दाल'],'item','dal',['hi']);
+wl(['paruppu','பருப்பு'],'item','dal',['ta']);
+wl(['pappu','పప్పు'],'item','dal',['te']);
+wl(['bele','ಬೇಳೆ'],'item','dal',['kn']);
+wl(['parippu','പരിപ്പ്'],'item','dal',['ml']);
+wl(['bn_dal','ডাল'],'item','dal',['bn']);
+wl(['salt'],'item','salt',['en']);
+wl(['namak','नमक'],'item','salt',['hi']);
+wl(['uppu'],'item','salt',['ta','te','kn','ml']);
+wl(['nun_bn','নুন'],'item','salt',['bn']);
+wl(['mith','मीठ'],'item','salt',['mr']);
+wl(['loon','લૂણ','ਲੂਣ'],'item','salt',['gu','pa']);
+wl(['tea'],'item','tea',['en']);
+wl(['chai','चाय'],'item','tea',['hi']);
+wl(['chaha','चहा'],'item','tea',['mr']);
+wl(['soap'],'item','soap',['en']);
+wl(['sabun','साबुन'],'item','soap',['hi']);
+wl(['soppu','சோப்பு'],'item','soap',['ta']);
+wl(['sabbu'],'item','soap',['te','kn','ml']);
+wl(['atta','flour','आटा'],'item','atta',['en','hi']);
+wl(['maavu','மாவு'],'item','atta',['ta']);
+wl(['pindi','పింది'],'item','atta',['te']);
+wl(['hittu','ಹಿಟ್ಟು'],'item','atta',['kn']);
+wl(['maav','മാവ്'],'item','atta',['ml']);
+wl(['milk'],'item','milk',['en']);
+wl(['doodh','dudh','दूध'],'item','milk',['hi','pa']);
+wl(['paal','பால்'],'item','milk',['ta','ml']);
+wl(['paalu','పాలు'],'item','milk',['te']);
+wl(['haalu','ಹಾಲು'],'item','milk',['kn']);
+wl(['bn_milk','দুধ'],'item','milk',['bn']);
+wl(['gu_milk','દૂધ'],'item','milk',['gu']);
+wl(['biscuit','biskut','biskit'],'item','biscuit',['en','hi']);
+wl(['masala','मसाला'],'item','masala',['en','hi']);
+wl(['onion','pyaz','pyaaj','प्याज़'],'item','onion',['en','hi']);
+wl(['vengayam','வெங்காயம்'],'item','onion',['ta']);
+wl(['ulli'],'item','onion',['te','ml']);
+wl(['irulli','ಈರುಳ್ಳಿ'],'item','onion',['kn']);
+wl(['kanda','कांदा'],'item','onion',['mr']);
+wl(['potato','aloo','aalu','आलू'],'item','potato',['en','hi']);
+wl(['urulai','உருளை'],'item','potato',['ta']);
+wl(['alugadda','ఆలుగడ్డ'],'item','potato',['te']);
+wl(['batate','ಆಲೂಗಡ್ಡೆ'],'item','potato',['kn']);
+// generic "goods" words -> no specific item
+wl(['saaman','samaan','सामान','சாமான்','సామాను','సామాన్లు','saamanlu','saamaanu','maal','माल','stuff','goods','item','items','things','groceries','kirana','కిరాణా','sarukulu','saruku','సరుకులు','సరుకు','vasthuvulu','vasthuvu','వస్తువులు','వస్తువు','porutkal','பொருட்கள்','saamanu','vastu','ಸಾಮಾನು','ವಸ್ತು','saadhanam','സാധനങ്ങൾ'],'generic',null,['en','hi','ta','te','kn','ml','mr','bn','gu','pa']);
+
+// currency markers (neutral, amount context)
+wl(['rupees','rupee','rupaye','rs'],'cur',null,['en','hi']);
+wl(['rupaya','रुपया'],'cur',null,['hi']);
+wl(['roopa'],'cur',null,['te','ml']);
+wl(['roopayi','rupayi'],'cur',null,['te','kn']);
+wl(['rubai','roobai','roopai','ரூபாய்'],'cur',null,['ta']);
+wl(['ರೂಪಾಯಿ'],'cur',null,['kn']);
+wl(['രൂപ','roopa_ml'],'cur',null,['ml']);
+wl(['rupiya','રૂપિયા'],'cur',null,['gu']);
+wl(['ਰੁਪਏ'],'cur',null,['pa']);
+wl(['paisa','paise','पैसे'],'cur',null,['hi']);
+wl(['taka','টাকা'],'cur',null,['bn']);
+
+// credit / udhaar words
+wl(['udhaar','udhar','udharo','udhaaram','उधार'],'credit',null,['hi']);
+wl(['udhari','उधारी'],'credit',null,['hi','mr']);
+wl(['kadan','kadanam','கடன்'],'credit',null,['ta']);
+wl(['kadam','കടം'],'credit',null,['ml']);
+wl(['appu','అప్పు'],'credit',null,['te']);
+wl(['runam','ఋణం'],'credit',null,['te']);
+wl(['saala','ಸಾಲ'],'credit',null,['kn']);
+wl(['baaki','baki','bakaya','బాకీ','బాకి','బాకాయా','बाकी'],'credit',null,['hi','te','bn','kn','mr','gu']);
+wl(['khata','katha','khatha','khataalo','khaata','ఖాతా','ఖాతాలో','ఖాతాకి','కాతా','కాతాలో','खाता','खाते','ಖಾತೆ','kanakku','கணக்கு'],'credit',null,['te','hi','en','kn','ta','ml','gu','mr']);
+wl(['teesukunnadu','teesukunnaadu','teesukundi','teesukunnaru','teesukoni','తీసుకున్నాడు','తీసుకుంది','తీసుకున్నారు','తీసుకుని','తీసుకున్న','తీస్కున్నాడు','తీస్కుంది','thagondu','തಗೊಂಡ್ರು','vaanginaar','vaangitu','வாங்குனார்','vaangi','வாങ്ങി'],'credit',null,['te','kn','ta','ml']);
+wl(['liya','liye','लिया','लिए'],'credit',null,['hi']);
+wl(['took','taken','takes'],'credit',null,['en']);
+wl(['raayi','rayandi','rasuko','rasukondi','రాయి','రాయండి','రాసుకో','రాసుకోండి','రాసేయి','likho','likh','लिखो','लिख','bareyi','ezhudhu','ezhuthu','write','note'],'credit',null,['te','hi','kn','ta','ml','en']);
+wl(['bn_baki','বাকি'],'credit',null,['bn']);
+wl(['credit'],'credit',null,['en']);
+wl(['gu_udhaar','ઉધાર'],'credit',null,['gu']);
+wl(['pa_udhaar','ਉਧਾਰ'],'credit',null,['pa']);
+wl(['due','dues'],'credit',null,['en']);
+
+// payment received (explicit)
+wl(['paid','payment','settle','settled','received','deposited'],'payment',null,['en']);
+wl(['jama','जमा'],'payment',null,['hi']);
+wl(['bhugtan','भुगतान'],'payment',null,['hi','bn']);
+wl(['gu_chukavya','ચુકવ્યા'],'payment',null,['gu']);
+wl(['ichcharu','ichadu','iccharu','ఇచ్చారు','ఇచ్చాడు','chellinchu'],'payment',null,['te']);
+wl(['kuduthanga','koduthanga','kudutharu','குடுத்தாங்க','கொடுத்தாங்க','kudutha','kodutha'],'payment',null,['ta']);
+wl(['kottaru','kottaaru','ಕೊಟ್ಟರು'],'payment',null,['kn']);
+wl(['thannu','തന്നു'],'payment',null,['ml']);
+wl(['diyechhe','diyechen','দিয়েছে','dilo'],'payment',null,['bn']);
+wl(['aapya','apya','આપ્યા','આપ્યો'],'payment',null,['gu']);
+wl(['dile','दिले','दिलं'],'payment',null,['mr']);
+wl(['ditta','ditte','ਦਿੱਤਾ','ਦਿੱਤੇ'],'payment',null,['pa']);
+wl(['mila','aaye'],'payment',null,['hi']);
+// gave (payment only when amount present and no qty)
+wl(['diya','diye','दिया','दिए','gave'],'gave',null,['hi','en']);
+
+// cash
+wl(['cash'],'cash',null,['en']);
+wl(['naqad','naagad','नगद'],'cash',null,['hi']);
+wl(['nagad','নগদ'],'cash',null,['bn']);
+wl(['te_nagad','నగదు'],'cash',null,['te']);
+wl(['kn_nagad','ನಗದು'],'cash',null,['kn']);
+wl(['കാശ്','kashu','kash'],'cash',null,['ml']);
+wl(['rokad','रोख'],'cash',null,['mr']);
+wl(['rokda','રોકડા'],'cash',null,['gu']);
+wl(['ਰੋਕੜ','rokd'],'cash',null,['pa']);
+
+// undo / cancel
+wl(['undo'],'undo',null,['en']);
+wl(['radd','raddu','रद्द'],'undo',null,['hi','ta','te','kn','ml','pa']);
+wl(['hata','hatao','हटा','हटाओ','delete','remove'],'undo',null,['en','hi']);
+wl(['cancel'],'undo',null,['en']);
+wl(['batil','বাতিল','muche','মুছে'],'undo',null,['bn']);
+wl(['ta_radd','ரத்து','rathu','நீக்கு','neekku'],'undo',null,['ta']);
+wl(['te_radd','రద్దు'],'undo',null,['te']);
+wl(['kn_radd','ರದ್ದು'],'undo',null,['kn']);
+wl(['ml_radd','റദ്ദ്','raddakku'],'undo',null,['ml']);
+wl(['gu_radd','રદ','રદ્દ'],'undo',null,['gu']);
+wl(['pa_radd','ਰੱਦ'],'undo',null,['pa']);
+
+// query words (how much) — per language
+wl(['kitna','kitne','kitni','कितना','कितने'],'query',null,['hi']);
+wl(['entha','ఎంత'],'query',null,['te']);
+wl(['evvalo','evalo','எவ்வளவு'],'query',null,['ta']);
+wl(['eshtu','ಎಷ್ಟು'],'query',null,['kn']);
+wl(['ethra','എത്ര'],'query',null,['ml']);
+wl(['koto','কত'],'query',null,['bn']);
+wl(['kiti','किती'],'query',null,['mr']);
+wl(['ketla','કેટલા'],'query',null,['gu']);
+wl(['kinne','ਕਿੰਨੇ'],'query',null,['pa']);
+wl(['how','much'],'query',null,['en']);
+// balance phrasings
+wl(['balance','statement'],'balance',null,['en']);
+wl(['dena','দেনা'],'balance',null,['hi','bn']);
+wl(['hisaab','hisab','हिसाब'],'balance',null,['hi']);
+// today
+wl(['today'],'today',null,['en']);
+wl(['aaj','आज'],'today',null,['hi','bn','mr']);
+wl(['innaikku','inaiku','இன்று','indru','இன்னைக்கு'],'today',null,['ta']);
+wl(['eeroju','ఈరోజు'],'today',null,['te']);
+wl(['ivattu','ಇವತ್ತು'],'today',null,['kn']);
+wl(['innu','ഇന്ന്','innathe','ഇന്നത്തെ'],'today',null,['ml']);
+wl(['ajke','আজকে'],'today',null,['bn']);
+wl(['aaje','આજે'],'today',null,['gu']);
+wl(['ajj','aj'],'today',null,['pa']);
+// total
+wl(['total','sales','business'],'total',null,['en']);
+wl(['mottam','మొత్తం'],'total',null,['te']);
+wl(['motham','மொத்தம்'],'total',null,['ta']);
+wl(['ottu','ಒಟ್ಟು'],'total',null,['kn']);
+wl(['aake','ആകെ'],'total',null,['ml']);
+wl(['mot','মোট'],'total',null,['bn']);
+wl(['hi_kul','कुल'],'total',null,['hi']);
+wl(['pa_kul','ਕੁੱਲ'],'total',null,['pa']);
+// yes
+wl(['haan','han','haanji','हाँ','हां','ha','sahi','theek','thik','ठिक'],'yes',null,['hi']);
+wl(['ok','okay','yes','sure','correct','confirm'],'yes',null,['en']);
+wl(['sare','sarey','avunu','సరే','అవును'],'yes',null,['te']);
+wl(['sari','sariya'],'yes',null,['ta','kn','ml']);
+wl(['aamam','ஆமாம்','aama'],'yes',null,['ta']);
+wl(['howdu','ಹೌದು'],'yes',null,['kn']);
+wl(['athe','അതെ'],'yes',null,['ml']);
+wl(['hyan','হ্যাঁ'],'yes',null,['bn']);
+wl(['barobar','बरोबर'],'yes',null,['mr','pa']);
+wl(['ho','हो'],'yes',null,['mr']);
+wl(['haa','હા','sachu','સાચું'],'yes',null,['gu']);
+// no
+wl(['nahi','nahin','नहीं','mat'],'no',null,['hi']);
+wl(['na','ना'],'no',null,['hi','bn','gu']);
+wl(['no','nope'],'no',null,['en']);
+wl(['illa'],'no',null,['ta','kn','ml']);
+wl(['vendam','வேண்டாம்'],'no',null,['ta']);
+wl(['kadhu','kadu','కాదు','vaddu','వద్దు'],'no',null,['te']);
+wl(['beda','ಬೇಡ'],'no',null,['kn']);
+wl(['venda','വേണ്ട'],'no',null,['ml']);
+wl(['mr_nahi','नाही'],'no',null,['mr']);
+wl(['gu_na','ના'],'no',null,['gu']);
+wl(['pa_nahi','ਨਹੀਂ'],'no',null,['pa']);
+
+// ---------------- stopwords / markers / honorifics ----------------
+const RK_STOP = new Set(['hai','hain','ho','gaya','gayi','gaye','tha','thi','the','a','an','to','for','of','and','aur','with','pe','par','mein','me','in','is','am','are','was','were','on','at','karo','kardo','kar','karna','dijiye','please','pls','add','banao','banado','likho','likh','likhdo','entry','naam','name','ye','yeh','this','that','it','its','usko','uska','uski','unka','unki','iska','iski','mera','meri','aap','tum','wo','woh','he','she','they','we','i','you','hua','hue','hui','raha','rahi','rahe','de','so','just','only','sirf','phir','fir','then','now','abhi','ab','kya','kyun','kya']);
+const RK_MARKER = new Set(['ko','ne','ka','ke','ki','se','nu','ku','ge','ige','la','e','kku','yokka','को','का','की','के','ने','से','को','के','কে','ને','ਨੂੰ','க்கு','கு','కు','కి','క్కు','ಗೆ','ಕ್ಕೆ','ന്','നു','യ്ക്ക്']);
+const RK_MARKER_LANG = { ko:['hi'], ne:['hi'], ka:['hi'], ke:['hi','bn'], ki:['hi','te'], se:['hi'], nu:['ml'], ku:['ta','te'], ge:['kn'], ige:['kn'], la:['mr'], e:['gu'], kku:['ta'], yokka:['te'],
+  'को':['hi'],'का':['hi'],'की':['hi'],'के':['hi'],'ने':['hi'],'से':['hi'],'কে':['bn'],'ને':['gu'],'ਨੂੰ':['pa'],
+  'க்கு':['ta'],'கு':['ta'],'కు':['te'],'కి':['te'],'క్కు':['te'],'ಗೆ':['kn'],'ಕ್ಕೆ':['kn'],'ന്':['ml'],'നു':['ml'],'യ്ക്ക്':['ml'] };
+const RK_HONOR = new Set(['ji','jee','जी','bhai','bhaiya','भैया','anna','akka','amma','ayya','அண்ணா','அக்கா','mama','chacha','kaka','kaki','dada','didi','uncle','aunty','anty','sir','madam','saab','saheb','seth']);
+const RK_SUFFIX = ['ukku','kku','yokka','ige','nukku','inu','nnu','ku','ki','nu','ge','la','ko','ne','ka','ke','se','ji','jee','को','का','की','के','ने','से','कु','कि','क्कु','गे','नु','ला','க்கு','கு','కు','కి','క్కు','ಗೆ','ಕ್ಕೆ','ന്','നു','യ്ക്ക്','কে','ને','ਨੂੰ'];
+
+function rkIsLex(t){
+  return !!(RK_NUMWORDS[t] || RK_WORDS[t] || RK_STOP.has(t) || RK_MARKER.has(t) || RK_HONOR.has(t));
+}
+
+// ---------------- romanisation (cross-script phonetic key) ----------------
+const RK_ROM = Object.create(null);
+const RK_ROM2 = Object.create(null); // two-codepoint keys (e.g. Bengali nukta letters)
+(function(){
+  const dev = 'अa आa इi ईi उu ऊu ऋri एe ऐai ओo औau ंn ँn ःh कk खkh गg घgh ङn चc छch जj झjh ञn टt ठth डd ढdh णn तt थth दd धdh नn पp फf बb भbh मm यy रr लl वv शs षs सs हh ळl ऱr ज़j फ़f ख़kh ग़g क़k ़~ ाa िi ीi ुu ूu ृri ेe ैai ोo ौau ्~ ॉo ॅe';
+  const tam = 'அa ஆa இi ஈi உu ஊu எe ஏe ஐai ஒo ஓo ஔau கk ஙn சs ஞn டt ணn தt நn பp மm யy ரr லl வv ழl ளl றr னn ஜj ஷs ஸs ஹh ாa ிi ீi ுu ூu ெe ேe ைai ொo ோo ௌau ்~ ஂn ஃh';
+  const tel = 'అa ఆa ఇi ఈi ఉu ఊu ఋru ఎe ఏe ఐai ఒo ఓo ఔau కk ఖkh గg ఘgh ఙn చc ఛch జj ఝjh ఞn టt ఠth డd ఢdh ణn తt థth దd ధdh నn పp ఫf బb భbh మm యy రr ఱr లl ళl వv శs షs సs హh ాa ిi ీi ుu ూu ెe ేe ైai ొo ోo ౌau ్~ ంn ఃh';
+  const kan = 'ಅa ಆa ಇi ಈi ಉu ಊu ಋru ಎe ಏe ಐai ಒo ಓo ಔau ಕk ಖkh ಗg ಘgh ಙn ಚc ಛch ಜj ঝjh ಞn ಟt ಠth ಡd ಢdh ಣn ತt ಥth ದd ಧdh ನn ಪp ಫf ಬb ಭbh ಮm ಯy ರr ಱr ಲl ಳl ವv ಶs ಷs ಸs ಹh ಾa ಿi ೀi ುu ೂu ೆe ೇe ೈai ೊo ೋo ೌau ್~ ಂn ಃh';
+  const mal = 'അa ആa ഇi ഈi ഉu ഊu എe ഏe ഐai ഒo ഓo ഔau കk ഖkh ഗg ഘgh ങn ചc ഛch ജj ഝjh ഞn ടt ഠth ഡd ഢdh ണn തt ഥth ദd ധdh നn പp ഫf ബb ഭbh മm യy രr റr ലl ളl ഴl വv ശs ഷs സs ഹh ാa ിi ീi ുu ൂu െe േe ൈai ൊo ോo ൌau ്~ ംn ഃh';
+  const ben = 'অa আa ইi ঈi উu ঊu ঋri এe ঐai ওo ঔau কk খkh গg ঘgh ঙn চc ছch জj ঝjh ঞn টt ঠth ডd ঢdh ণn তt থth দd ধdh নn পp ফf বb ভbh মm যy রr লl শs ষs সs হh ড়r ঢ়rh য়y াa িi ীi ুu ূu ৃri েe ৈai োo ৌau ংn ঃh ্~';
+  const gur = 'ਅa ਆa ਇi ਈi ਉu ਊu ਏe ਐai ਓo ਔau ਕk ਖkh গg ঘgh ঙn ਚc ਛch ਜj ঝjh ਞn ਟt ਠth ਡd ਢdh ਣn ਤt ਥth ਦd ਧdh ਨn ਪp ਫf ਬb ਭbh ਮm ਯy ਰr ਲl ਵv ਸs ਹh ਾa ਿi ੀi ੁu ੂu େe ੈai ੋo ੌau ਂn ੰn ੍~';
+  const guj = 'અa આa ઇi ઈi উu ঊu এe ઐai ઓo ઔau કk ખkh গg ઘgh ঙn ચc છch જj ঝjh ઞn ટt ઠth ડd ઢdh ણn તt થth દd ધdh નn પp ફf બb ભbh મm યy રr લl વv શs ષs સs હh ાa િi ીi ુu ૂu ેe ૈai ોo ૌau ંn ઃh ્~';
+  for (const set of [dev,tam,tel,kan,mal,ben,gur,guj]){
+    for (const pair of set.split(' ')){
+      if (!pair) continue;
+      let kLen = 1;
+      if (pair.length > 2 && pair.codePointAt(1) === 0x09BC) kLen = 2; // Bengali nukta combo
+      const key = pair.slice(0, kLen);
+      let val = pair.slice(kLen);
+      if (val === '~') val = '';
+      if (kLen === 2) RK_ROM2[key] = val; else RK_ROM[key] = val;
+    }
+  }
+  RK_ROM['\u0C9C'] = 'j'; RK_ROM['\u0C9D'] = 'jh'; RK_ROM['\u0A17'] = 'g'; RK_ROM['\u0A18'] = 'gh'; RK_ROM['\u0A19'] = 'n'; RK_ROM['\u0A96'] = 'kh'; RK_ROM['\u0A97'] = 'g'; RK_ROM['\u0A98'] = 'gh'; RK_ROM['\u0A99'] = 'n'; RK_ROM['\u0A9D'] = 'jh'; RK_ROM['\u0A89'] = 'u'; RK_ROM['\u0A8A'] = 'u'; RK_ROM['\u0A16'] = 'kh';
+  RK_ROM['\u200C'] = ''; RK_ROM['\u200D'] = '';
+})();
+function romanise(s){
+  const str = String(s);
+  let out = '', hasNative = false;
+  for (let i = 0; i < str.length; ){
+    const two = str.slice(i, i+2);
+    if (RK_ROM2[two] !== undefined){ hasNative = true; out += RK_ROM2[two]; i += 2; continue; }
+    const ch = str[i];
+    if (RK_ROM[ch] !== undefined){ hasNative = true; out += RK_ROM[ch]; i++; continue; }
+    out += ch; i++;
+  }
+  return hasNative ? out : null;
+}
+function skel(s){
+  let t = String(s).toLowerCase();
+  t = t.replace(/sh/g,'s').replace(/zh/g,'l').replace(/ch/g,'c').replace(/kh/g,'k')
+       .replace(/gh/g,'g').replace(/th/g,'t').replace(/dh/g,'d').replace(/bh/g,'b')
+       .replace(/ph/g,'f').replace(/v/g,'w').replace(/z/g,'j').replace(/q/g,'k').replace(/x/g,'k');
+  t = t.replace(/[aeiou]/g,'').replace(/(.)\1+/g,'$1');
+  return t;
+}
+function lev(a,b){
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = new Array(n+1), cur = new Array(n+1);
+  for (let j=0;j<=n;j++) prev[j]=j;
+  for (let i=1;i<=m;i++){
+    cur[0]=i;
+    for (let j=1;j<=n;j++){
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1]===b[j-1]?0:1));
+    }
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function stripSuffix(t){
+  let s = String(t);
+  for (let guard=0; guard<3; guard++){
+    let changed = false;
+    for (const suf of RK_SUFFIX){
+      if (s.length - suf.length >= 3 && s.slice(-suf.length) === suf){ s = s.slice(0, -suf.length); changed = true; break; }
+    }
+    if (!changed) break;
+  }
+  return s;
+}
+
+// ---------------- customers ----------------
+const RK_SEED_CUSTOMERS = [
+  { id:'c_sharma', name:'Sharma',  aliases:['शर्मा','sharmaji'] },
+  { id:'c_ramu',   name:'Ramu',    aliases:['ராமு','రాము','രാമു','ರಾಮು'] },
+  { id:'c_ramesh', name:'Ramesh',  aliases:['ரமேஷ்','రమేష్','रमेश'] },
+  { id:'c_meena',  name:'Meena',   aliases:['मीना','மீனா','మీనా'] },
+  { id:'c_gupta',  name:'Gupta',   aliases:['गुप्ता'] }
+];
+
+function matchCustomer(token, customers){
+  const cands = [];
+  const tLow = String(token).toLowerCase();
+  const tStrip = stripSuffix(tLow);
+  const tRom = romanise(tLow) || tLow;
+  const tRomStrip = romanise(tStrip) || tStrip;
+  const tSkel = skel(tLow), tSkelStrip = skel(tStrip);
+  const list = customers && customers.length ? customers : RK_SEED_CUSTOMERS;
+  for (const c of list){
+    const names = [c.name.toLowerCase()].concat((c.aliases||[]).map(a=>String(a).toLowerCase()));
+    let bestS = 0;
+    for (const nm of names){
+      const nRom = romanise(nm) || nm;
+      const nSkel = skel(nm);
+      let s = 0;
+      if (nm === tLow || nm === tStrip || (romanise(nm) && nRom === tRom)) s = 100;
+      else {
+        const tol = nm.length >= 5 ? 2 : 1;
+        const d1 = lev(tStrip, nm), d2 = lev(tLow, nm);
+        const dR1 = lev(tRomStrip, nRom), dR2 = lev(tRom, nRom);
+        if (d1 <= tol) s = Math.max(s, 70 - d1*10);
+        if (d2 <= tol) s = Math.max(s, 70 - d2*10);
+        if (dR1 <= tol) s = Math.max(s, 68 - dR1*10);
+        if (dR2 <= tol) s = Math.max(s, 68 - dR2*10);
+        if (tSkel && nSkel && (tSkel === nSkel || tSkelStrip === nSkel)) s = Math.max(s, 60);
+        else {
+          const sd = Math.min(lev(tSkelStrip||tSkel, nSkel), lev(tSkel, nSkel));
+          if (sd <= 1 && Math.min((tSkelStrip||tSkel).length, nSkel.length) >= 3) s = Math.max(s, 50);
+        }
+      }
+      if (s > bestS) bestS = s;
+    }
+    if (bestS > 0) cands.push({ customer: c, score: bestS });
+  }
+  cands.sort((a,b)=> b.score - a.score);
+  return { best: cands[0] || null, all: cands };
+}
+
+function extractName(tokens, customers){
+  // pass 1: direct / fuzzy match of any non-lexicon token against known customers
+  let best = null;
+  for (let i=0;i<tokens.length;i++){
+    const t = tokens[i];
+    if (rkIsLex(t)) continue;
+    if (!/[\p{L}]/u.test(t)) continue;
+    const m = matchCustomer(t, customers);
+    if (m.best && (!best || m.best.score > best.score)) best = { m, token: t };
+  }
+  if (best){
+    const strong = best.m.all.filter(c => c.score >= 55);
+    if (strong.length <= 1){
+      return { name: best.m.best.customer.name, customerId: best.m.best.customer.id, matched: true, ambiguous: null, raw: best.token };
+    }
+    return { name: null, customerId: null, matched: false, ambiguous: strong.slice(0,3).map(c=>c.customer.name), raw: best.token };
+  }
+  // pass 2: token followed by case marker (honorifics may sit between)
+  for (let i=0;i<tokens.length;i++){
+    const t = tokens[i];
+    if (rkIsLex(t) || !/[\p{L}]/u.test(t)) continue;
+    let j = i+1;
+    while (j < tokens.length && RK_HONOR.has(tokens[j])) j++;
+    if (j < tokens.length && RK_MARKER.has(tokens[j])){
+      const cand = stripSuffix(t);
+      if (cand && !rkIsLex(cand)){
+        const amb = matchCustomer(cand, customers);
+        const strong = amb.all.filter(c => c.score >= 55);
+        if (amb.best && amb.best.score >= 55 && strong.length === 1){
+          return { name: amb.best.customer.name, customerId: amb.best.customer.id, matched: true, ambiguous: null, raw: t };
+        }
+        if (strong.length > 1) return { name: null, customerId: null, matched: false, ambiguous: strong.slice(0,3).map(c=>c.customer.name), raw: t };
+        const disp = /^[a-z]/.test(cand) ? cand.charAt(0).toUpperCase() + cand.slice(1) : cand;
+        return { name: disp, customerId: null, matched: false, ambiguous: null, raw: t };
+      }
+    }
+  }
+  // pass 3: fallback first plausible name-like token
+  for (let i=0;i<tokens.length;i++){
+    const t = tokens[i];
+    if (rkIsLex(t) || !/[\p{L}]/u.test(t) || t.length < 3) continue;
+    const cand = stripSuffix(t);
+    if (cand && !rkIsLex(cand)){
+      const amb = matchCustomer(cand, customers);
+      const strong = amb.all.filter(c => c.score >= 55);
+      if (amb.best && amb.best.score >= 55 && strong.length === 1){
+        return { name: amb.best.customer.name, customerId: amb.best.customer.id, matched: true, ambiguous: null, raw: t };
+      }
+      const disp = /^[a-z]/.test(cand) ? cand.charAt(0).toUpperCase() + cand.slice(1) : cand;
+        return { name: disp, customerId: null, matched: false, ambiguous: null, raw: t };
+    }
+  }
+  return { name: null, customerId: null, matched: false, ambiguous: null, raw: null };
+}
+
+// ---------------- number composition ----------------
+function compose(arr){
+  let res = 0, cur = 0, half = 0, q = 0;
+  for (const e of arr){
+    const k = e.k, v = e.v;
+    if (k === 'mh'){ half = 0.5; continue; }
+    if (k === 'qp'){ q = 0.25; continue; }
+    if (k === 'qm'){ q = -0.25; continue; }
+    if (k === 'd'){
+      let x = v;
+      if (half){ x += half; half = 0; }
+      if (q){ x = x > 0 ? x + q : (q < 0 ? 0.75 : x + q); q = 0; }
+      if (cur === 0) cur = x;
+      else if (x < cur) cur += x;
+      else if (cur < 10 && x >= 20 && x <= 90 && x % 10 === 0) cur = cur * 100 + x;
+      else cur += x;
+    } else if (k === 'f1' || k === 'f2'){
+      let x = v;
+      if (half){ x += half; half = 0; }
+      if (q && x > 0){ x += q; q = 0; }
+      cur = (cur === 0) ? x : cur + x;
+    } else { // multipliers h t L C
+      let base = (cur === 0) ? 1 : cur;
+      if (q && base === 1){ base = 1 + q; q = 0; }
+      if (half && base === 1){ base = 1.5; half = 0; }
+      cur = base * v;
+      res += cur; cur = 0;
+    }
+  }
+  res += cur;
+  if (res <= 0) return null;
+  const r = Math.round(res * 100) / 100;
+  return r % 1 === 0 ? Math.round(r) : r;
+}
+
+function extractRuns(tokens){
+  const runs = [];
+  let i = 0;
+  while (i < tokens.length){
+    let isNum = !!RK_NUMWORDS[tokens[i]] || /^\d+(\.\d+)?$/.test(tokens[i]);
+    if (!isNum){ i++; continue; }
+    const arr = [];
+    const langs = [];
+    while (i < tokens.length){
+      const w = tokens[i];
+      const e = RK_NUMWORDS[w];
+      if (e){ arr.push(e); for (const l of e.l) if (langs.indexOf(l)<0) langs.push(l); i++; }
+      else if (/^\d+(\.\d+)?$/.test(w)){ arr.push({ v: parseFloat(w), k: 'd', l: ['en'] }); if (langs.indexOf('en')<0) langs.push('en'); i++; }
+      else break;
+    }
+    const val = compose(arr);
+    if (val !== null) runs.push({ val, next: tokens[i] || '', langs });
+  }
+  return runs;
+}
+
+// language unit canon from WORDS
+const RK_UNIT_CANON = (function(){
+  const m = Object.create(null);
+  for (const w in RK_WORDS){ const e = RK_WORDS[w]; if (e.c === 'unit') m[w] = e.x; }
+  return m;
+})();
+
+// ---------------- language detection ----------------
+const RK_LANG_NAME = { en:'English', hi:'Hindi', ta:'Tamil', te:'Telugu', kn:'Kannada', ml:'Malayalam', mr:'Marathi', bn:'Bengali', gu:'Gujarati', pa:'Punjabi' };
+
+function detectLanguages(tokens){
+  const votes = Object.create(null);
+  const vote = (l, w) => { for (const x of (l||[])) votes[x] = (votes[x]||0) + (w||2); };
+  for (const t of tokens){
+    const sc = detectScript(t);
+    if (sc) vote([sc], 3);
+    else if (/^[a-z0-9]+$/.test(t)) vote(['en'], 1);
+    const w = RK_WORDS[t]; if (w) vote(w.l, 2);
+    const n = RK_NUMWORDS[t]; if (n) vote(n.l, 2);
+    const m = RK_MARKER_LANG[t]; if (m) vote(m, 2);
+  }
+  const indian = Object.keys(votes).filter(l => l !== 'en' && votes[l] >= 2)
+    .sort((a,b) => votes[b] - votes[a]);
+  const out = indian.length ? [indian[0]] : [];
+  if (indian.length > 1 && votes[indian[1]] >= votes[indian[0]] * 0.8) out.push(indian[1]);
+  if ((votes.en || 0) >= 2 && out.length < 3) out.push('en');
+  if (out.length > 3) out.length = 3;
+  if (!out.length) out.push(votes.en >= 1 ? 'en' : (indian[0] || 'en'));
+  return out;
+}
+
+// ---------------- main parse ----------------
+function tokenize(text){
+  let t = normalizeDigits(text || '');
+  t = t.replace(/₹/g, ' ');
+  t = t.replace(/(\d),(\d{3})(?!\d)/g, '$1$2');       // 1,500 -> 1500
+  t = t.replace(/(\d+)\s*k\b/gi, (m,n) => ' ' + (parseInt(n,10)*1000) + ' '); // 2k -> 2000
+  t = t.replace(/[.,!?;:"'`()\[\]{}<>।॥]/g, ' ');
+  return t.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function parseTranscript(text, customers){
+  const tokens = tokenize(text);
+  const langs = detectLanguages(tokens);
+
+  // lexicon hits
+  let creditHit = null, paymentHit = null, gaveHit = null, cashHit = null, undoHit = null,
+      queryHit = null, balanceHit = null, todayHit = null, totalHit = null, yesHit = null,
+      noHit = null, typeWord = null, itemCanon = null, itemWord = null;
+  for (const t of tokens){
+    const w = RK_WORDS[t];
+    if (!w) continue;
+    switch (w.c){
+      case 'credit':  if (!creditHit) creditHit = t; break;
+      case 'payment': if (!paymentHit) paymentHit = t; break;
+      case 'gave':    if (!gaveHit) gaveHit = t; break;
+      case 'cash':    if (!cashHit) cashHit = t; break;
+      case 'undo':    if (!undoHit) undoHit = t; break;
+      case 'query':   if (!queryHit) queryHit = t; break;
+      case 'balance': if (!balanceHit) balanceHit = t; break;
+      case 'today':   if (!todayHit) todayHit = t; break;
+      case 'total':   if (!totalHit) totalHit = t; break;
+      case 'yes':     if (!yesHit) yesHit = t; break;
+      case 'no':      if (!noHit) noHit = t; break;
+      case 'item':    if (itemCanon === null){ itemCanon = w.x; itemWord = t; } break;
+      case 'generic': if (itemCanon === null){ itemCanon = null; itemWord = t; itemWord = t; } break;
+      case 'unit': case 'cur': break;
+    }
+  }
+  if (!typeWord) typeWord = creditHit || paymentHit || cashHit || gaveHit || null;
+
+  // numbers -> qty + amount
+  const runs = extractRuns(tokens);
+  let qty = null, unit = null, amount = null;
+  for (const r of runs){
+    const u = RK_UNIT_CANON[r.next];
+    if (u && qty === null){ qty = r.val; unit = u; r.usedQty = true; }
+  }
+  for (const r of runs){
+    if (!r.usedQty && r.val >= 1) amount = r.val;
+  }
+
+  // name
+  const nameInfo = extractName(tokens, customers);
+  const customer = (nameInfo.name || (nameInfo.ambiguous && nameInfo.ambiguous.length > 1))
+    ? { name: nameInfo.name, customerId: nameInfo.customerId, matched: nameInfo.matched, ambiguous: nameInfo.ambiguous, raw: nameInfo.raw }
+    : null;
+
+  // intent
+  let intent = 'unknown';
+  const hasAmt = amount !== null;
+  const hasName = !!(customer && customer.name);
+  if (yesHit && !noHit && !hasAmt && !hasName && qty === null) intent = 'confirm_yes';
+  else if (noHit && !yesHit && !hasAmt && !hasName && qty === null) intent = 'confirm_no';
+  else if (undoHit && !hasAmt && qty === null) intent = 'undo';
+  else if (queryHit || balanceHit || totalHit || todayHit){
+    if (hasName && !hasAmt && qty === null && (balanceHit || creditHit || totalHit || queryHit)) intent = 'balance';
+    else if (!hasAmt && qty === null && !hasName && (todayHit || totalHit) && (queryHit || totalHit || balanceHit)) intent = 'sales';
+    else if (!hasAmt && qty === null && queryHit && (todayHit || totalHit || balanceHit)) intent = 'sales';
+  }
+  if (intent === 'unknown' && hasAmt && (hasName || customer)) intent = 'entry';
+
+  // entry type (explicit map — never inferred from read-back)
+  let type = null;
+  if (intent === 'entry'){
+    if (creditHit) type = 'credit';
+    else if (paymentHit || cashHit) type = 'payment';
+    else if (gaveHit && hasAmt && qty === null) type = 'payment';
+    else type = 'credit'; // kirana default
+  }
+
+  // confidence estimate for the rule parse
+  let conf = 0.3;
+  if (intent === 'entry' && hasAmt) conf = customer && customer.matched ? 0.9 : 0.7;
+  else if (intent === 'entry') conf = 0.4;
+  else if (intent === 'balance') conf = customer && customer.matched ? 0.85 : 0.6;
+  else if (intent === 'sales') conf = 0.8;
+  else if (intent === 'undo' || intent === 'confirm_yes' || intent === 'confirm_no') conf = 0.8;
+
+  return {
+    intent, type, typeWord,
+    customer,
+    item: itemWord ? { canonical: itemCanon, word: itemWord } : null,
+    qty, unit, amount,
+    languages: langs,
+    yesHit: !!yesHit, noHit: !!noHit, creditHit: !!creditHit, paymentHit: !!(paymentHit || cashHit || gaveHit),
+    confidence: conf,
+    engine: 'rules',
+    raw: text
+  };
+}
+
+// ---------------- scoring for recognition alternatives ----------------
+function scoreParsed(p, srConf){
+  let s = Math.min((srConf === undefined ? 0.6 : srConf), 1) * 20;
+  if (p.intent === 'entry'){
+    if (p.amount !== null && p.amount !== undefined) s += 30;
+    if (p.type) s += 10;
+    if (p.customer && p.customer.matched) s += 15;
+    else if (p.customer && p.customer.name) s += 8;
+    if (p.item || p.qty !== null) s += 8;
+  } else if (p.intent === 'balance' || p.intent === 'sales'){
+    s += 30;
+    if (p.customer && p.customer.matched) s += 20;
+    else if (p.customer && p.customer.name) s += 10;
+  } else if (p.intent === 'undo' || p.intent === 'confirm_yes' || p.intent === 'confirm_no'){
+    s += 50;
+  } else {
+    s += 5;
+  }
+  return Math.round(s);
+}
+
+// ---------------- test cases ----------------
+const RK_CASES = [
+  { t:'Sharma ji ko do kilo chawal, one fifty udhaar', e:{ intent:'entry', customer:'Sharma', item:'rice', qty:2, unit:'kg', amount:150, type:'credit' } },
+  { t:'Ramukku two kilo arisi, hundred fifty kadan', e:{ intent:'entry', customer:'Ramu', item:'rice', qty:2, unit:'kg', amount:150, type:'credit' } },
+  { t:'రాముకు two kilos బియ్యం, నూట యాభై credit', e:{ intent:'entry', customer:'Ramu', item:'rice', qty:2, unit:'kg', amount:150, type:'credit' } },
+  { t:'Anil nu randu kilo ari, nooru roopa kadam', e:{ intent:'entry', customer:'Anil', item:'rice', qty:2, unit:'kg', amount:100, type:'credit' } },
+  { t:'Rahim ke dui kg chal, ek sho taka baki', e:{ intent:'entry', customer:'Rahim', item:'rice', qty:2, unit:'kg', amount:100, type:'credit' } },
+  { t:'Gupta ji ko dedh sau ka saaman udhaar', e:{ intent:'entry', customer:'Gupta', amount:150, type:'credit' } },
+  { t:'Meena ne teen sau diye', e:{ intent:'entry', customer:'Meena', amount:300, type:'payment' } },
+  { t:'ரமேஷ் க்கு 200 ரூபாய் credit', e:{ intent:'entry', customer:'Ramesh', amount:200, type:'credit' } },
+  { t:'Ramesh ka kitna baaki hai', e:{ intent:'balance', customer:'Ramesh' } },
+  { t:'Aaj ka total kitna hua', e:{ intent:'sales' } },
+  { t:'Anil ge eradu kg akki, nooru rupayi saala', e:{ intent:'entry', customer:'Anil', item:'rice', qty:2, unit:'kg', amount:100, type:'credit' } },
+  { t:'Gupta la teen shambhar udhari', e:{ intent:'entry', customer:'Gupta', amount:300, type:'credit' } },
+  { t:'Meena e teen sau aapya', e:{ intent:'entry', customer:'Meena', amount:300, type:'payment' } },
+  { t:'Sharma nu do kilo chawal, dedh sau udhaar', e:{ intent:'entry', customer:'Sharma', item:'rice', qty:2, unit:'kg', amount:150, type:'credit' } },
+  { t:'Ramuki rendu kilo biyyam, nooru appu', e:{ intent:'entry', customer:'Ramu', item:'rice', qty:2, unit:'kg', amount:100, type:'credit' } },
+  { t:'शर्मा जी को do kilo chawal, two hundred udhaar', e:{ intent:'entry', customer:'Sharma', item:'rice', qty:2, unit:'kg', amount:200, type:'credit' } },
+  { t:'Gupta ji ko dhai sau ka saaman udhaar', e:{ intent:'entry', customer:'Gupta', amount:250, type:'credit' } },
+  { t:'Ramu ko saade teen sau ka maal udhaar', e:{ intent:'entry', customer:'Ramu', amount:350, type:'credit' } },
+  { t:'Sharma ji ko 2k ka saaman udhaar', e:{ intent:'entry', customer:'Sharma', amount:2000, type:'credit' } },
+  { t:'Rahim ke panch kilo chal, teen sho taka baki', e:{ intent:'entry', customer:'Rahim', item:'rice', qty:5, unit:'kg', amount:300, type:'credit' } },
+  { t:'Ramesh ka kitna dena hai', e:{ intent:'balance', customer:'Ramesh' } },
+  { t:'ivattu total eshtu', e:{ intent:'sales' } },
+  { t:'Ramu entha appu', e:{ intent:'balance', customer:'Ramu' } },
+  { t:'Add 2 kg sugar for Gupta, 90 rupees credit', e:{ intent:'entry', customer:'Gupta', item:'sugar', qty:2, unit:'kg', amount:90, type:'credit' } },
+  { t:'Meena ko paanch hundred diye', e:{ intent:'entry', customer:'Meena', amount:500, type:'payment' } },
+  { t:'radd karo', e:{ intent:'undo' } },
+  { t:'haan sahi hai', e:{ intent:'confirm_yes' } },
+  { t:'illa vendam', e:{ intent:'confirm_no' } },
+  { t:'ரமேஷ் க்கு இரண்டு கிலோ அரிசி, நூறு ரூபாய் கடன்', e:{ intent:'entry', customer:'Ramesh', item:'rice', qty:2, unit:'kg', amount:100, type:'credit' } },
+  { t:'nooru fifty kadan Ramukku', e:{ intent:'entry', customer:'Ramu', amount:150, type:'credit' } },
+  { t:'Meena ku iravai five cash', e:{ intent:'entry', customer:'Meena', amount:25, type:'payment' } },
+  { t:'గోవర్ధన్ 200 సరుకులు తీసుకున్నాడు ఖాతాలో రాయి', e:{ intent:'entry', customer:'గోవర్ధన్', amount:200, type:'credit' } },
+  { t:'Govardhan took things for 200 write in khata', e:{ intent:'entry', customer:'Govardhan', amount:200, type:'credit' } },
+  { t:'గోవర్ధన్ 200 బాకీ', e:{ intent:'entry', customer:'గోవర్ధన్', amount:200, type:'credit' } }
+];
+
+// ---------------- export ----------------
+const RK_API = {
+  normalizeDigits, detectScript, parseTranscript, scoreParsed, detectLanguages,
+  tokenize, matchCustomer, extractName, romanise, skel, lev, stripSuffix, compose,
+  SEED_CUSTOMERS: RK_SEED_CUSTOMERS, CASES: RK_CASES, LANG_NAME: RK_LANG_NAME,
+  NUMWORDS: RK_NUMWORDS, WORDS: RK_WORDS
+};
+if (typeof window !== 'undefined') window.BKP = RK_API;
+if (typeof module !== 'undefined' && module.exports) module.exports = RK_API;
+
+//PARSER>>
+</script>
+<script>
+'use strict';
+/* ================================================================
+   BolKhata app — Web Speech + UI + demo + tests. No dependencies.
+   ================================================================ */
+
+const LANGS = [
+  { code:'en', label:'English', locale:'en-IN' },
+  { code:'hi', label:'हिन्दी (Hindi)', locale:'hi-IN' },
+  { code:'ta', label:'தமிழ் (Tamil)', locale:'ta-IN' },
+  { code:'te', label:'తెలుగు (Telugu)', locale:'te-IN' },
+  { code:'kn', label:'ಕನ್ನಡ (Kannada)', locale:'kn-IN' },
+  { code:'ml', label:'മലയാളം (Malayalam)', locale:'ml-IN' },
+  { code:'mr', label:'मराठी (Marathi)', locale:'mr-IN' },
+  { code:'bn', label:'বাংলা (Bengali)', locale:'bn-IN' },
+  { code:'gu', label:'ગુજરાતી (Gujarati)', locale:'gu-IN' },
+  { code:'pa', label:'ਪੰਜਾਬੀ (Punjabi)', locale:'pa-IN' }
+];
+const LOCALE = {}; LANGS.forEach(l => LOCALE[l.code] = l.locale);
+const LANG_BY_LOCALE = {}; LANGS.forEach(l => LANG_BY_LOCALE[l.locale] = l.code);
+
+// how the shopkeeper connects names — used in "mixed like me" replies
+const CONN = { hi:' ko', ta:' ku', te:' ki', kn:' ge', ml:' nu', mr:' la', bn:' ke', gu:' ne', pa:' nu', en:'' };
+const CORRECT = { hi:'sahi hai?', ta:'correct-aa?', te:'sare na?', kn:'sariya?', ml:'sariyano?', mr:'barobar?', bn:'thik ache?', gu:'barabar?', pa:'thik hai?', en:'correct?' };
+
+const AI_PROMPT = "You convert code-mixed Indian shop speech transcripts (any mix of English and Indian languages, any script) into JSON. Return only JSON: {intent: 'entry'|'balance'|'sales'|'undo'|'summary'|'confirm_yes'|'confirm_no'|'unknown', customer, item, quantity, unit, amount (integer rupees), type: 'cash'|'credit'|'payment', languages: [ISO codes detected], confidence: 0-1}. Convert number words in any language to digits. 'udhaar', 'kadan', 'appu', 'baaki' mean credit. If unsure, use intent 'unknown' and confidence below 0.5. Never invent amounts or names.";
+
+const DEMO_PHRASES = [
+  'Sharma ji ko do kilo chawal, one fifty udhaar',
+  'గోవర్ధన్ 200 సరుకులు తీసుకున్నాడు ఖాతాలో రాయి',
+  'Ramukku two kilo arisi, hundred fifty kadan',
+  'రాముకు two kilos బియ్యం, నూట యాభై credit',
+  'Anil nu randu kilo ari, nooru roopa kadam',
+  'Meena ne teen sau diye'
+];
+
+// ---------------- UI strings (10 languages, English fallback) ----------------
+const STR = {
+en: { tap_mic:'Tap the mic and speak', listening:'Listening...', try_again:"Didn't hear anything — try again.", retrying:'Not sure — retrying in English / Hindi...', not_supported:"This browser can't hear speech. Open in Chrome or Edge.", mic_denied:'Mic permission missing. Allow it in browser settings.', offline_ai:'Offline — built-in parser only (AI needs internet).', manual_hint:'Please fill it by hand.', ask_amount:"Didn't catch the amount — how much?", ask_name:'Who is this for?', unusual:'{amt} is a very big amount! Save anyway?', saved:'Saved — {name}: ₹{amt} recorded in khata ({type}).', undone:'Removed the last entry.', balance:'{name} owes the shop ₹{amt}.', balance_clear:'{name} has cleared all dues (zero balance).', sales:"Today's total: ₹{amt}.", confirm:'Write ₹{amt} {type} in {name}\'s khata — correct?', lbl_customer:'Customer', lbl_item:'Item', lbl_qty:'Qty', lbl_amount:'Amount', lbl_type:'Type', lbl_none:'—', new_customer:'New customer', type_credit:'credit / udhaar (goods taken)', type_payment:'cash received', yes:'Yes', no:'No', save:'Save', cancel:'Cancel', undo:'Undo', manual:'Enter manually', neither:'Someone else', demo:'Demo (no mic)', demo_stop:'Stop demo', ok:'OK', tab_speak:'Speak', tab_ledger:'Khata', tab_settings:'Settings', tests:'Tests', entries_title:"Today's entries", balances_title:'Balances', ledger_empty:'No entries yet — speak or run the demo.', today_total:'Today', set_lang:'Language (speech + replies)', set_style:'Reply style', style_mixed:'Mixed like me', style_pure:'Pure language', set_ai:'AI normaliser (optional, bring your own key)', ai_note:'Key is stored only in this browser (localStorage) and sent only to the endpoint you set. Nothing is committed to the repo.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'Dark mode', export_csv:'Export CSV', reset_data:'Reset demo data', failed_log:'Failed transcripts log', clear:'Clear', lang_label:'Language', transcript_ph:'Tap to fix...', engine_rules:'Rules parser', engine_ai:'AI parser', unknown:'Not sure', intent_entry:'Entry', intent_balance:'Balance', intent_sales:"Today's total", intent_undo:'Undo', intent_confirm:'Confirm', demo_done:'Demo finished.', amt_missing:'Amount missing', name_missing:'Name missing' },
+hi: { tap_mic:'माइक दबाकर बोलिए', listening:'सुन रहा हूँ...', try_again:'कुछ सुनाई नहीं दिया — फिर बोलिए।', retrying:'पक्का नहीं — English / हिन्दी में फिर सुन रहा हूँ...', not_supported:'यह ब्राउज़र आवाज़ नहीं समझता। Chrome या Edge में खोलें।', mic_denied:'माइक की अनुमति नहीं है। ब्राउज़र सेटिंग्स में अनुमति दें।', offline_ai:'ऑफ़लाइन — बिल्ट-इन पार्सर चलेगा (AI को इंटरनेट चाहिए)।', manual_hint:'कृपया खुद भरें।', ask_amount:'रकम समझ नहीं आई — कितने रुपये?', ask_name:'किसके खाते में डालें?', unusual:'{amt} रुपये — बहुत बड़ी रकम! फिर भी सेव करें?', saved:'सेव हो गया — {name} के खाते में ₹{amt} {type} लिख दिया।', undone:'आख़िरी एंट्री हटा दी।', balance:'{name} से दुकान को ₹{amt} बाकी लेना है।', balance_clear:'{name} का हिसाब पूरा चुकता है।', sales:'आज का कुल ₹{amt} रुपये।', confirm:'{name} के खाते में ₹{amt} {type} लिखें — सही है?', lbl_customer:'ग्राहक', lbl_item:'सामान', lbl_qty:'मात्रा', lbl_amount:'रकम', lbl_type:'प्रकार', lbl_none:'—', new_customer:'नया ग्राहक', type_credit:'उधार (सामान लिया)', type_payment:'जमा (रुपये मिले)', yes:'हाँ', no:'नहीं', save:'सेव करें', cancel:'रद्द', undo:'वापस', manual:'खुद भरें', neither:'कोई और', demo:'डेमो (माइक के बिना)', demo_stop:'डेमो रोकें', ok:'ठीक है', tab_speak:'बोलो', tab_ledger:'खाता', tab_settings:'सेटिंग', tests:'टेस्ट', entries_title:'आज की एंट्री', balances_title:'बाकी रकम', ledger_empty:'अभी कुछ नहीं — बोलिए या डेमो चलाएँ।', today_total:'आज', set_lang:'भाषा (आवाज़ + जवाब)', set_style:'जवाब कैसे?', style_mixed:'मेरी तरह मिली-जुली', style_pure:'शुद्ध भाषा', set_ai:'AI नॉर्मलाइज़र (वैकल्पिक, अपनी key)', ai_note:'Key सिर्फ़ इसी ब्राउज़र (localStorage) में रहती है और सिर्फ़ आपके endpoint पर जाती है। कोड में कभी नहीं।', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'डार्क मोड', export_csv:'CSV निर्यात', reset_data:'डेमो डेटा रीसेट', failed_log:'फेल हुई बातें', clear:'साफ़ करें', lang_label:'भाषा', transcript_ph:'टैप करके ठीक करें...', engine_rules:'रूल्स पार्सर', engine_ai:'AI पार्सर', unknown:'समझ नहीं आया', intent_entry:'एंट्री', intent_balance:'बाकी', intent_sales:'आज का कुल', intent_undo:'वापस', intent_confirm:'पक्का करें', demo_done:'डेमो पूरा।', amt_missing:'रकम नहीं मिली', name_missing:'नाम नहीं मिला' },
+ta: { tap_mic:'மைக் அமுக்கி பேசுங்கள்', listening:'கேட்கிறேன்...', try_again:'எதுவும் கேட்கவில்லை — மீண்டும் சொல்லுங்கள்.', retrying:'உறுதியில்லை — English-ல் மீண்டும் கேட்கிறேன்...', not_supported:'இந்த பிரௌசர் குரலை கேட்காது. Chrome அல்லது Edge-ல் திறங்கள்.', mic_denied:'மைக் அனுமதி இல்லை. அமைப்புகளில் அனுமதிக்கவும்.', offline_ai:'ஆஃப்லைன் — உள்ளூர் பார்சர் மட்டும் (AI-க்கு இணையம் வேண்டும்).', manual_hint:'கையால் நிரப்புங்கள்.', ask_amount:'தொகை புரியவில்லை — எவ்வளவு?', ask_name:'யாருக்கு?', unusual:'{amt} ரூபாய் — மிக அதிகம்! இருந்தும் சேமிக்கவா?', saved:'சேமித்தேன் — {name}: {amt} ரூபாய் {type}.', undone:'கடைசி என்ட்ரி நீக்கப்பட்டது.', balance:'{name} கிட்ட {amt} ரூபாய் கடன்.', balance_clear:'{name} கணக்கு கிளியர்.', sales:'இன்றைய மொத்தம் {amt} ரூபாய்.', confirm:'{name}: {amt} ரூபாய் {type} — சரியா?', lbl_customer:'வாடிக்கையாளர்', lbl_item:'பொருள்', lbl_qty:'அளவு', lbl_amount:'தொகை', lbl_type:'வகை', lbl_none:'—', new_customer:'புதிய வாடிக்கையாளர்', type_credit:'கடன்', type_payment:'பணம்', yes:'ஆம்', no:'இல்லை', save:'சேமி', cancel:'ரத்து', undo:'நீக்கு', manual:'கையால் நிரப்பு', neither:'வேறு ஒருவர்', demo:'டெமோ (மைக் இல்லாமல்)', demo_stop:'டெமோ நிறுத்து', ok:'சரி', tab_speak:'பேசு', tab_ledger:'கணக்கு', tab_settings:'அமைப்பு', tests:'டெஸ்ட்', entries_title:'இன்றைய என்ட்ரிகள்', balances_title:'நிலுவை', ledger_empty:'இன்னும் என்ட்ரி இல்லை — பேசுங்கள் அல்லது டெமோ பாருங்கள்.', today_total:'இன்று', set_lang:'மொழி (குரல் + பதில்)', set_style:'பதில் பாணி', style_mixed:'நான் பேசுவது போல', style_pure:'தூய மொழி', set_ai:'AI நார்மலைசர் (விருப்பம், உங்கள் key)', ai_note:'Key இந்த பிரௌசரில் (localStorage) மட்டும். உங்கள் endpoint-க்கு மட்டும் போகும்.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'இருள் பயன்முறை', export_csv:'CSV ஏற்று', reset_data:'டெமோ தரவு மீட்டமை', failed_log:'தோல்வி பதிவு', clear:'அழி', lang_label:'மொழி', transcript_ph:'தட்டி திருத்துங்கள்...', engine_rules:'ரூல்ஸ் பார்சர்', engine_ai:'AI பார்சர்', unknown:'புரியவில்லை', intent_entry:'என்ட்ரி', intent_balance:'நிலுவை', intent_sales:'இன்றைய மொத்தம்', intent_undo:'நீக்கு', intent_confirm:'உறுதி', demo_done:'டெமோ முடிந்தது.', amt_missing:'தொகை இல்லை', name_missing:'பெயர் இல்லை' },
+te: { tap_mic:'మైక్ నొక్కి మాట్లాడండి', listening:'వింటున్నాను...', try_again:'ఏమీ వినిపించలేదు — మళ్లీ చెప్పండి.', retrying:'ఖచ్చితం కాలేదు — English లో మళ్లీ వింటున్నా...', not_supported:'ఈ బ్రౌజర్ వాయిస్ వినలేదు. Chrome లేదా Edge లో తెరవండి.', mic_denied:'మైక్ అనుమతి లేదు. సెట్టింగ్స్‌లో అనుమతించండి.', offline_ai:'ఆఫ్‌లైన్ — లోకల్ పార్సర్ మాత్రమే (AI కి ఇంటర్నెట్ కావాలి).', manual_hint:'చేతితో నింపండి.', ask_amount:'మొత్తం అర్థం కాలేదు — ఎంత?', ask_name:'ఎవరికి?', unusual:'{amt} రూపాయలు — చాలా ఎక్కువ! అయినా సేవ్ చేయాలా?', saved:'సేవ్ అయింది — {name} ఖాతాలో ₹{amt} {type} రాశాను.', undone:'చివరి ఎంట్రీ తీసేశాను.', balance:'{name} షాపుకి ₹{amt} బాకీ ఉన్నారు (ఇవ్వాలి).', balance_clear:'{name} ఖాతా క్లియర్ (ఎలాంటి బాకీ లేదు).', sales:'ఈ రోజు మొత్తం ₹{amt} రూపాయలు.', confirm:'{name} ఖాతాలో ₹{amt} {type} రాయమంటారా — సరేనా?', lbl_customer:'కస్టమర్', lbl_item:'వస్తువు', lbl_qty:'పరిమాణం', lbl_amount:'మొత్తం', lbl_type:'రకం', lbl_none:'—', new_customer:'కొత్త కస్టమర్', type_credit:'బాకీ (సరుకులు తీసుకున్నారు)', type_payment:'నగదు (వచ్చినవి)', yes:'అవును', no:'కాదు', save:'సేవ్', cancel:'రద్దు', undo:'తీసేయి', manual:'చేతితో నింపు', neither:'వేరొకరు', demo:'డెమో (మైక్ లేకుండా)', demo_stop:'డెమో ఆపు', ok:'సరే', tab_speak:'మాట్లాడు', tab_ledger:'ఖాతా', tab_settings:'సెట్టింగ్స్', tests:'టెస్ట్', entries_title:'ఈ రోజు ఎంట్రీలు', balances_title:'బాకీలు', ledger_empty:'ఇంకా ఎంట్రీలు లేవు — మాట్లాడండి లేదా డెమో చూడండి.', today_total:'ఈ రోజు', set_lang:'భాష (వాయిస్ + ప్రత్యుత్తరం)', set_style:'ప్రత్యుత్తర శైలి', style_mixed:'నేను మాట్లాడేట్టు', style_pure:'స్వచ్ఛమైన భాష', set_ai:'AI నార్మలైజర్ (ఐచ్ఛికం, మీ key)', ai_note:'Key ఈ బ్రౌజర్ (localStorage) లోనే ఉంటుంది. మీ endpoint కి మాత్రమే వెళ్తుంది.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'డార్క్ మోడ్', export_csv:'CSV ఎగుమతి', reset_data:'డెమో డేటా రీసెట్', failed_log:'విఫల పదాలు', clear:'తుడిచి', lang_label:'భాష', transcript_ph:'నొక్కి సరిచేయండి...', engine_rules:'రూల్స్ పార్సర్', engine_ai:'AI పార్సర్', unknown:'అర్థం కాలేదు', intent_entry:'ఎంట్రీ', intent_balance:'బాకీ', intent_sales:'ఈ రోజు మొత్తం', intent_undo:'తీసేయి', intent_confirm:'ఖరారు', demo_done:'డెమో పూర్తి.', amt_missing:'మొత్తం లేదు', name_missing:'పేరు లేదు' },
+kn: { tap_mic:'ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ', listening:'ಕೇಳುತ್ತಿದ್ದೇನೆ...', try_again:'ಏನೂ ಕೇಳಲಿಲ್ಲ — ಮತ್ತೆ ಹೇಳಿ.', retrying:'ಖಚಿತವಿಲ್ಲ — English ನಲ್ಲಿ ಮತ್ತೆ ಕೇಳುತ್ತಿದ್ದೇನೆ...', not_supported:'ಈ ಬ್ರೌಸರ್ ಧ್ವನಿ ಕೇಳುವುದಿಲ್ಲ. Chrome ಅಥವಾ Edge ನಲ್ಲಿ ತೆರೆಯಿರಿ.', mic_denied:'ಮೈಕ್ ಅನುಮತಿ ಇಲ್ಲ. ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ.', offline_ai:'ಆಫ್‌ಲೈನ್ — ಸ್ಥಳೀಯ ಪಾರ್ಸರ್ ಮಾತ್ರ (AI ಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕು).', manual_hint:'ಕೈಯಿಂದ ತುಂಬಿ.', ask_amount:'ಮೊತ್ತ ಅರ್ಥವಾಗಲಿಲ್ಲ — ಎಷ್ಟು?', ask_name:'ಯಾರಿಗೆ?', unusual:'{amt} ರೂಪಾಯಿ — ತುಂಬಾ ದೊಡ್ಡದು! ಆದರೂ ಉಳಿಸಬೇಕಾ?', saved:'ಉಳಿಸಿದೆ — {name}: {amt} ರೂಪಾಯಿ {type}.', undone:'ಕೊನೆಯ ಎಂಟ್ರಿ ತೆಗೆದೆ.', balance:'{name} ಗೆ {amt} ರೂಪಾಯಿ ಸಾಲ ಇದೆ.', balance_clear:'{name} ಖಾತೆ ಕ್ಲಿಯರ್.', sales:'ಇಂದಿನ ಒಟ್ಟು {amt} ರೂಪಾಯಿ.', confirm:'{name}: {amt} ರೂಪಾಯಿ {type} — ಸರಿಯಾ?', lbl_customer:'ಗ್ರಾಹಕ', lbl_item:'ವಸ್ತು', lbl_qty:'ಪ್ರಮಾಣ', lbl_amount:'ಮೊತ್ತ', lbl_type:'ಬಗೆ', lbl_none:'—', new_customer:'ಹೊಸ ಗ್ರಾಹಕ', type_credit:'ಸಾಲ', type_payment:'ನಗದು', yes:'ಹೌದು', no:'ಇಲ್ಲ', save:'ಉಳಿಸಿ', cancel:'ರದ್ದು', undo:'ತೆಗೆ', manual:'ಕೈಯಿಂದ ತುಂಬಿ', neither:'ಬೇರೆ ಯಾರೋ', demo:'ಡೆಮೊ (ಮೈಕ್ ಇಲ್ಲದೆ)', demo_stop:'ಡೆಮೊ ನಿಲ್ಲಿಸಿ', ok:'ಸರಿ', tab_speak:'ಮಾತನಾಡು', tab_ledger:'ಖಾತೆ', tab_settings:'ಸೆಟ್ಟಿಂಗ್ಸ್', tests:'ಟೆಸ್ಟ್', entries_title:'ಇಂದಿನ ಎಂಟ್ರಿಗಳು', balances_title:'ಸಾಲ', ledger_empty:'ಇನ್ನೂ ಎಂಟ್ರಿ ಇಲ್ಲ — ಮಾತನಾಡಿ ಅಥವಾ ಡೆಮೊ ನೋಡಿ.', today_total:'ಇಂದು', set_lang:'ಭಾಷೆ (ಧ್ವನಿ + ಉತ್ತರ)', set_style:'ಉತ್ತರ ಶೈಲಿ', style_mixed:'ನಾನು ಮಾತನಾಡುವಂತೆ', style_pure:'ಶುದ್ಧ ಭಾಷೆ', set_ai:'AI ನಾರ್ಮಲೈಸರ್ (ಐಚ್ಛಿಕ, ನಿಮ್ಮ key)', ai_note:'Key ಈ ಬ್ರೌಸರ್ (localStorage) ನಲ್ಲಿಯೇ ಇರುತ್ತದೆ. ನಿಮ್ಮ endpoint ಗೆ ಮಾತ್ರ ಹೋಗುತ್ತದೆ.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'ಡಾರ್ಕ್ ಮೋಡ್', export_csv:'CSV ರಫ್ತು', reset_data:'ಡೆಮೊ ಡೇಟ ಮರುಹೊಂದಿಸಿ', failed_log:'ವಿಫಲ ದಾಖಲೆ', clear:'ಅಳಿಸಿ', lang_label:'ಭಾಷೆ', transcript_ph:'ಒತ್ತಿ ಸರಿಪಡಿಸಿ...', engine_rules:'ರೂಲ್ಸ್ ಪಾರ್ಸರ್', engine_ai:'AI ಪಾರ್ಸರ್', unknown:'ಅರ್ಥವಾಗಲಿಲ್ಲ', intent_entry:'ಎಂಟ್ರಿ', intent_balance:'ಸಾಲ', intent_sales:'ಇಂದಿನ ಒಟ್ಟು', intent_undo:'ತೆಗೆ', intent_confirm:'ಖಚಿತ', demo_done:'ಡೆಮೊ ಮುಗಿಯಿತು.', amt_missing:'ಮೊತ್ತ ಇಲ್ಲ', name_missing:'ಹೆಸರು ಇಲ್ಲ' },
+ml: { tap_mic:'മൈക്ക് അമർത്തി പറയൂ', listening:'കേൾക്കുന്നു...', try_again:'ഒന്നും കേട്ടില്ല — വീണ്ടും പറയൂ.', retrying:'ഉറപ്പില്ല — English ൽ വീണ്ടും കേൾക്കുന്നു...', not_supported:'ഈ ബ്രൗസർ വോയ്സ് കേൾക്കില്ല. Chrome അല്ലെങ്കിൽ Edge ൽ തുറക്കൂ.', mic_denied:'മൈക്ക് അനുമതിയില്ല. സെറ്റിംഗ്സിൽ അനുമതിക്കൂ.', offline_ai:'ഓഫ്‌ലൈൻ — ലോക്കൽ പാഴ്സർ മാത്രം (AI-ന് ഇന്റർനെറ്റ് വേണം).', manual_hint:'കൈകൊണ്ട് നിറയ്ക്കൂ.', ask_amount:'തുക മനസ്സിലായില്ല — എത്ര?', ask_name:'ആർക്ക്?', unusual:'{amt} രൂപ — വളരെ കൂടുതലാണ്! എന്നാലും സേവ് ചെയ്യട്ടെ?', saved:'സേവ് ആയി — {name}: {amt} രൂപ {type}.', undone:'അവസാന എൻട്രി നീക്കി.', balance:'{name} ന് {amt} രൂപ കടം ഉണ്ട്.', balance_clear:'{name} അക്കൗണ്ട് ക്ലിയർ.', sales:'ഇന്നത്തെ ആകെ {amt} രൂപ.', confirm:'{name}: {amt} രൂപ {type} — ശരിയാണോ?', lbl_customer:'കസ്റ്റമർ', lbl_item:'വസ്തു', lbl_qty:'അളവ്', lbl_amount:'തുക', lbl_type:'തരം', lbl_none:'—', new_customer:'പുതിയ കസ്റ്റമർ', type_credit:'കടം', type_payment:'പണം', yes:'അതെ', no:'ഇല്ല', save:'സേവ്', cancel:'റദ്ദ്', undo:'നീക്കു', manual:'കൈകൊണ്ട് നിറയ്ക്കൂ', neither:'മറ്റാരോ', demo:'ഡെമോ (മൈക്ക് ഇല്ലാതെ)', demo_stop:'ഡെമോ നിർത്തൂ', ok:'ശരി', tab_speak:'പറയൂ', tab_ledger:'അക്കൗണ്ട്', tab_settings:'സെറ്റിംഗ്സ്', tests:'ടെസ്റ്റ്', entries_title:'ഇന്നത്തെ എൻട്രികൾ', balances_title:'ബാക്കി', ledger_empty:'ഇതുവരെ എൻട്രി ഇല്ല — പറയൂ അല്ലെങ്കിൽ ഡെമോ കാണൂ.', today_total:'ഇന്ന്', set_lang:'ഭാഷ (വോയ്സ് + മറുപടി)', set_style:'മറുപടി ശൈലി', style_mixed:'ഞാൻ പറയുന്ന പോലെ', style_pure:'ശുദ്ധ ഭാഷ', set_ai:'AI നോർമലൈസർ (ഓപ്ഷൻ, നിങ്ങളുടെ key)', ai_note:'Key ഈ ബ്രൗസറിൽ (localStorage) മാത്രം. നിങ്ങളുടെ endpoint-ലേക്ക് മാത്രം പോകും.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'ഡാർക്ക് മോഡ്', export_csv:'CSV എക്സ്പോർട്ട്', reset_data:'ഡെമോ ഡാറ്റ റീസെറ്റ്', failed_log:'പരാജയ രേഖ', clear:'മായ്ക്കൂ', lang_label:'ഭാഷ', transcript_ph:'അമർത്തി തിരുത്തൂ...', engine_rules:'റൂൾസ് പാഴ്സർ', engine_ai:'AI പാഴ്സർ', unknown:'മനസ്സിലായില്ല', intent_entry:'എൻട്രി', intent_balance:'ബാക്കി', intent_sales:'ഇന്നത്തെ ആകെ', intent_undo:'നീക്കു', intent_confirm:'ഉറപ്പ്', demo_done:'ഡെമോ കഴിഞ്ഞു.', amt_missing:'തുക ഇല്ല', name_missing:'പേരില്ല' },
+mr: { tap_mic:'मायक दाबून बोला', listening:'ऐकतो आहे...', try_again:'काही ऐकू आलं नाही — पुन्हा बोला.', retrying:'नक्की नाही — English / हिन्दीत पुन्हा ऐकतो आहे...', not_supported:'हा ब्राउझर आवाज ऐकत नाही. Chrome किंवा Edge मध्ये उघडा.', mic_denied:'मायक परवानगी नाही. सेटिंग्समध्ये परवानगी द्या.', offline_ai:'ऑफलाइन — लोकल पार्सर (AI ला इंटरनेट लागते).', manual_hint:'हाताने भरा.', ask_amount:'रक्कम समजली नाही — किती?', ask_name:'कशासाठी?', unusual:'{amt} रुपये — खूप मोठी रक्कम! तरीही सेव्ह करायचं?', saved:'सेव्ह झालं — {name}: {amt} रुपये {type}.', undone:'शेवटची एंट्री काढली.', balance:'{name} चे {amt} रुपये बाकी आहेत.', balance_clear:'{name} चं खातं क्लिअर.', sales:'आजचं एकूण {amt} रुपये.', confirm:'{name}: {amt} रुपये {type} — बरोबर?', lbl_customer:'ग्राहक', lbl_item:'माल', lbl_qty:'प्रमाण', lbl_amount:'रक्कम', lbl_type:'प्रकार', lbl_none:'—', new_customer:'नवीन ग्राहक', type_credit:'उधारी', type_payment:'जमा', yes:'हो', no:'नाही', save:'सेव्ह', cancel:'रद्द', undo:'काढा', manual:'हाताने भरा', neither:'अन्य कोणी', demo:'डेमो (मायकशिवाय)', demo_stop:'डेमो थांबवा', ok:'ठीक', tab_speak:'बोला', tab_ledger:'खाते', tab_settings:'सेटिंग', tests:'टेस्ट', entries_title:'आजच्या एंट्री', balances_title:'बाकी', ledger_empty:'अजून एंट्री नाही — बोला किंवा डेमो पहा.', today_total:'आज', set_lang:'भाषा (आवाज + उत्तर)', set_style:'उत्तराची शैली', style_mixed:'मी बोलतो तसं', style_pure:'शुद्ध भाषा', set_ai:'AI नॉर्मलायझर (ऐच्छिक, तुमची key)', ai_note:'Key फक्त या ब्राउझरमध्ये (localStorage). फक्त तुमच्या endpoint वर जाते.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'डार्क मोड', export_csv:'CSV निर्यात', reset_data:'डेमो डेटा रीसेट', failed_log:'अपयश नोंद', clear:'पुसा', lang_label:'भाषा', transcript_ph:'दाबून दुरुस्त करा...', engine_rules:'रूल्स पार्सर', engine_ai:'AI पार्सर', unknown:'समजले नाही', intent_entry:'एंट्री', intent_balance:'बाकी', intent_sales:'आजचं एकूण', intent_undo:'काढा', intent_confirm:'नक्की', demo_done:'डेमो पूर्ण.', amt_missing:'रक्कम नाही', name_missing:'नाव नाही' },
+bn: { tap_mic:'মাইক চেপে বলুন', listening:'শুনছি...', try_again:'কিছু শোনা যায়নি — আবার বলুন।', retrying:'নিশ্চিত নয় — English/হিন্দিতে আবার শুনছি...', not_supported:'এই ব্রাউজার কথা শুনতে পারে না। Chrome বা Edge এ খুলুন।', mic_denied:'মাইকের অনুমতি নেই। সেটিংসে অনুমতি দিন।', offline_ai:'অফলাইন — লোকাল পার্সার (AI-এর ইন্টারনেট লাগবে)।', manual_hint:'হাতে লিখুন।', ask_amount:'টাকা বোঝা যায়নি — কত?', ask_name:'কার জন্য?', unusual:'{amt} টাকা — অনেক বড় অঙ্ক! তবুও সেভ করবেন?', saved:'সেভ হলো — {name}: {amt} টাকা {type}।', undone:'শেষ এন্ট্রি মুছে ফেলা হলো।', balance:'{name} র {amt} টাকা বাকি আছে।', balance_clear:'{name} র হিসাব ক্লিয়ার।', sales:'আজকের মোট {amt} টাকা।', confirm:'{name}: {amt} টাকা {type} — ঠিক আছে?', lbl_customer:'কাস্টমার', lbl_item:'পণ্য', lbl_qty:'পরিমাণ', lbl_amount:'টাকা', lbl_type:'ধরন', lbl_none:'—', new_customer:'নতুন কাস্টমার', type_credit:'বাকি', type_payment:'জমা', yes:'হ্যাঁ', no:'না', save:'সেভ', cancel:'বাতিল', undo:'মুছুন', manual:'হাতে লিখুন', neither:'অন্য কেউ', demo:'ডেমো (মাইক ছাড়া)', demo_stop:'ডেমো থামান', ok:'ঠিক আছে', tab_speak:'বলুন', tab_ledger:'খাতা', tab_settings:'সেটিংস', tests:'টেস্ট', entries_title:'আজকের এন্ট্রি', balances_title:'বাকি', ledger_empty:'এখনো এন্ট্রি নেই — বলুন বা ডেমো দেখুন।', today_total:'আজ', set_lang:'ভাষা (ভয়েস + উত্তর)', set_style:'উত্তরের ধরন', style_mixed:'আমি যেভাবে বলি', style_pure:'বিশুদ্ধ ভাষা', set_ai:'AI নরমালাইজার (ঐচ্ছিক, আপনার key)', ai_note:'Key শুধু এই ব্রাউজারে (localStorage)। শুধু আপনার endpoint এ যায়।', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'ডার্ক মোড', export_csv:'CSV এক্সপোর্ট', reset_data:'ডেমো ডেটা রিসেট', failed_log:'ব্যর্থ নথি', clear:'মুছুন', lang_label:'ভাষা', transcript_ph:'চেপে ঠিক করুন...', engine_rules:'রুলস পার্সার', engine_ai:'AI পার্সার', unknown:'বোঝা যায়নি', intent_entry:'এন্ট্রি', intent_balance:'বাকি', intent_sales:'আজকের মোট', intent_undo:'মুছুন', intent_confirm:'নিশ্চিত', demo_done:'ডেমো শেষ।', amt_missing:'টাকা নেই', name_missing:'নাম নেই' },
+gu: { tap_mic:'માઈક દબાવી બોલો', listening:'સાંભળું છું...', try_again:'કંઈ સંભળાયું નહીં — ફરી બોલો.', retrying:'પક્કું નથી — English/હિન્દીમાં ફરી સાંભળું છું...', not_supported:'આ બ્રાઉઝર અવાજ સાંભળતું નથી. Chrome કે Edge માં ખોલો.', mic_denied:'માઈક પરમીશન નથી. સેટિંગ્સમાં પરમીશન આપો.', offline_ai:'ઑફલાઇન — લોકલ પાર્સર (AI ને ઇન્ટરનેટ જોઈએ).', manual_hint:'હાથે ભરો.', ask_amount:'રકમ સમજાઈ નહીં — કેટલા?', ask_name:'કોના માટે?', unusual:'{amt} રૂપિયા — ઘણી મોટી રકમ! છતાં સેવ કરવું?', saved:'સેવ થયું — {name}: {amt} રૂપિયા {type}.', undone:'છેલ્લી એન્ટ્રી કાઢી.', balance:'{name} ના {amt} રૂપિયા બાકી છે.', balance_clear:'{name} નું ખાતું ક્લિયર.', sales:'આજનું કુલ {amt} રૂપિયા.', confirm:'{name}: {amt} રૂપિયા {type} — બરાબર?', lbl_customer:'ગ્રાહક', lbl_item:'વસ્તુ', lbl_qty:'જથ્થો', lbl_amount:'રકમ', lbl_type:'પ્રકાર', lbl_none:'—', new_customer:'નવો ગ્રાહક', type_credit:'ઉધાર', type_payment:'જમા', yes:'હા', no:'ના', save:'સેવ', cancel:'રદ', undo:'કાઢો', manual:'જાતે ભરો', neither:'બીજું કોઈ', demo:'ડેમો (માઈક વગર)', demo_stop:'ડેમો રોકો', ok:'બરાબર', tab_speak:'બોલો', tab_ledger:'ખાતું', tab_settings:'સેટિંગ', tests:'ટેસ્ટ', entries_title:'આજની એન્ટ્રી', balances_title:'બાકી', ledger_empty:'હજુ એન્ટ્રી નથી — બોલો કે ડેમો જુઓ.', today_total:'આજ', set_lang:'ભાષા (અવાજ + જવાબ)', set_style:'જવાબની શૈલી', style_mixed:'હું જેમ બોલું', style_pure:'શુદ્ધ ભાષા', set_ai:'AI નોર્મલાઈઝર (વૈકલ્પિક, તમારી key)', ai_note:'Key ફક્ત આ બ્રાઉઝરમાં (localStorage). ફક્ત તમારા endpoint પર જાય.', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'ડાર્ક મોડ', export_csv:'CSV નિકાસ', reset_data:'ડેમો ડેટા રીસેટ', failed_log:'નિષ્ફળ નોંધ', clear:'સાફ કરો', lang_label:'ભાષા', transcript_ph:'દબાવી સુધારો...', engine_rules:'રૂલ્સ પાર્સર', engine_ai:'AI પાર્સર', unknown:'સમજાયું નહીં', intent_entry:'એન્ટ્રી', intent_balance:'બાકી', intent_sales:'આજનું કુલ', intent_undo:'કાઢો', intent_confirm:'પક્કું', demo_done:'ડેમો પૂર્ણ.', amt_missing:'રકમ નથી', name_missing:'નામ નથી' },
+pa: { tap_mic:'ਮਾਈਕ ਦੱਬੀ ਬੋਲੋ', listening:'ਸੁਣ ਰਿਹਾ ਹਾਂ...', try_again:'ਕੁਝ ਨਹੀਂ ਸੁਣਿਆ — ਦੁਬਾਰਾ ਬੋਲੋ।', retrying:'ਪੱਕਾ ਨਹੀਂ — English/ਹਿੰਦੀ ਵਿੱਚ ਦੁਬਾਰਾ ਸੁਣ ਰਿਹਾ ਹਾਂ...', not_supported:'ਇਹ ਬਰਾਊਜ਼ਰ ਬੋਲੀ ਨਹੀਂ ਸੁਣਦਾ। Chrome ਜਾਂ Edge ਵਿੱਚ ਖੋਲ੍ਹੋ।', mic_denied:'ਮਾਈਕ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ। ਸੈਟਿੰਗਜ਼ ਵਿੱਚ ਇਜਾਜ਼ਤ ਦਿਓ।', offline_ai:'ਆਫਲਾਈਨ — ਲੋਕਲ ਪਾਰਸਰ (AI ਨੂੰ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ)।', manual_hint:'ਹੱਥ ਨਾਲ ਭਰੋ।', ask_amount:'ਰਕਮ ਸਮਝ ਨਹੀਂ ਆਈ — ਕਿੰਨੇ?', ask_name:'ਕਿਸ ਲਈ?', unusual:'{amt} ਰੁਪਏ — ਬਹੁਤ ਵੱਡੀ ਰਕਮ! ਫਿਰ ਵੀ ਸੇਵ ਕਰਨਾ?', saved:'ਸੇਵ ਹੋ ਗਿਆ — {name}: {amt} ਰੁਪਏ {type}।', undone:'ਆਖਰੀ ਐਂਟਰੀ ਹਟਾ ਦਿੱਤੀ।', balance:'{name} ਦੇ {amt} ਰੁਪਏ ਬਾਕੀ ਹਨ।', balance_clear:'{name} ਦਾ ਖਾਤਾ ਕਲੀਅਰ।', sales:'ਅੱਜ ਦਾ ਕੁੱਲ {amt} ਰੁਪਏ।', confirm:'{name}: {amt} ਰੁਪਏ {type} — ਠੀਕ ਹੈ?', lbl_customer:'ਗਾਹਕ', lbl_item:'ਸਾਮਾਨ', lbl_qty:'ਮਾਤਰਾ', lbl_amount:'ਰਕਮ', lbl_type:'ਕਿਸਮ', lbl_none:'—', new_customer:'ਨਵਾਂ ਗਾਹਕ', type_credit:'ਉਧਾਰ', type_payment:'ਜਮਾਂ', yes:'ਹਾਂ', no:'ਨਹੀਂ', save:'ਸੇਵ', cancel:'ਰੱਦ', undo:'ਮਿਟਾ', manual:'ਖੁਦ ਭਰੋ', neither:'ਹੋਰ ਕੋਈ', demo:'ਡੈਮੋ (ਮਾਈਕ ਤੋਂ ਬਿਨਾਂ)', demo_stop:'ਡੈਮੋ ਰੋਕੋ', ok:'ਠੀਕ', tab_speak:'ਬੋਲੋ', tab_ledger:'ਖਾਤਾ', tab_settings:'ਸੈਟਿੰਗ', tests:'ਟੈਸਟ', entries_title:'ਅੱਜ ਦੀਆਂ ਐਂਟਰੀਆਂ', balances_title:'ਬਾਕੀ', ledger_empty:'ਹਾਲੇ ਐਂਟਰੀ ਨਹੀਂ — ਬੋਲੋ ਜਾਂ ਡੈਮੋ ਵੇਖੋ।', today_total:'ਅੱਜ', set_lang:'ਭਾਸ਼ਾ (ਆਵਾਜ਼ + ਜਵਾਬ)', set_style:'ਜਵਾਬ ਦੀ ਸ਼ੈਲੀ', style_mixed:'ਮੈਂ ਜਿਵੇਂ ਬੋਲਦਾ', style_pure:'ਸ਼ੁੱਧ ਭਾਸ਼ਾ', set_ai:'AI ਨਾਰਮਲਾਈਜ਼ਰ (ਵਿਕਲਪਿਕ, ਤੁਹਾਡੀ key)', ai_note:'Key ਸਿਰਫ਼ ਇਸ ਬਰਾਊਜ਼ਰ ਵਿੱਚ (localStorage)। ਸਿਰਫ਼ ਤੁਹਾਡੇ endpoint ਤੇ ਜਾਂਦੀ ਹੈ।', ai_key:'API key', ai_endpoint:'Endpoint', ai_model:'Model', dark:'ਡਾਰਕ ਮੋਡ', export_csv:'CSV ਐਕਸਪੋਰਟ', reset_data:'ਡੈਮੋ ਡਾਟਾ ਰੀਸੈਟ', failed_log:'ਫੇਲ ਨੋਟ', clear:'ਸਾਫ਼ ਕਰੋ', lang_label:'ਭਾਸ਼ਾ', transcript_ph:'ਦੱਬੀ ਠੀਕ ਕਰੋ...', engine_rules:'ਰੂਲਜ਼ ਪਾਰਸਰ', engine_ai:'AI ਪਾਰਸਰ', unknown:'ਸਮਝ ਨਹੀਂ ਆਇਆ', intent_entry:'ਐਂਟਰੀ', intent_balance:'ਬਾਕੀ', intent_sales:'ਅੱਜ ਦਾ ਕੁੱਲ', intent_undo:'ਮਿਟਾ', intent_confirm:'ਪੱਕਾ', demo_done:'ਡੈਮੋ ਪੂਰਾ।', amt_missing:'ਰਕਮ ਨਹੀਂ', name_missing:'ਨਾਮ ਨਹੀਂ' }
+};
+
+// ---------------- helpers ----------------
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function LSget(k, d){ try { const v = localStorage.getItem('bolkhata:'+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }
+function LSset(k, v){ try { localStorage.setItem('bolkhata:'+k, JSON.stringify(v)); } catch(e){} }
+function fmt(s, vars){ return String(s).replace(/\{(\w+)\}/g, (m,k) => vars && vars[k] !== undefined ? vars[k] : m); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function rupee(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function motionOK(){ try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return true; } }
+
+// ---------------- state ----------------
+const state = {
+  settings: LSget('settings', { lang:'hi-IN', style:'mixed', dark:null, ai:{ key:'', endpoint:'', model:'' } }),
+  customers: LSget('customers', null),
+  entries: LSget('entries', []),
+  pending: null,
+  listening: false,
+  failStreak: 0,
+  demoRunning: false,
+  attempt: null,
+  view: 'speak'
+};
+if (!state.customers) state.customers = JSON.parse(JSON.stringify(BKP.SEED_CUSTOMERS));
+const SRClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+function saveStore(){
+  LSset('customers', state.customers);
+  LSset('entries', state.entries);
+  LSset('settings', state.settings);
+}
+function T(key){ const code = LANG_BY_LOCALE[state.settings.lang] || 'hi'; return (STR[code] && STR[code][key]) || STR.en[key] || key; }
+function replyLangCode(){ return LANG_BY_LOCALE[state.settings.lang] || 'hi'; }
+
+// ---------------- reply construction ----------------
+function typeDesc(type){ const code = replyLangCode(); return type === 'payment' ? (STR[code].type_payment || 'cash') : (STR[code].type_credit || 'credit'); }
+function typeWordFor(p){
+  if (p.typeWord && p.engine === 'rules') return p.typeWord;
+  return typeDesc(p.type);
+}
+function dominantLang(p){
+  const ls = (p.languages || []).filter(l => l !== 'en');
+  return ls[0] || replyLangCode();
+}
+function connFor(p){ return CONN[dominantLang(p)] || ''; }
+function buildConfirmText(p){
+  const lang = dominantLang(p);
+  const name = p.customer ? p.customer.name : '?';
+  const amt = p.amount != null ? Number(p.amount).toLocaleString('en-IN') : '?';
+  if (lang === 'te'){
+    return p.type === 'payment'
+      ? name + ' నుండి ₹' + amt + ' నగదు వచ్చింది — సరేనా?'
+      : name + ' ఖాతాలో ₹' + amt + ' బాకీ (సరుకులు) రాయమంటారా — సరేనా?';
+  }
+  if (lang === 'hi' || (state.settings.style === 'mixed' && dominantLang(p) === 'hi')){
+    return p.type === 'payment'
+      ? name + ' से ₹' + amt + ' नकद मिला — सही है?'
+      : name + ' के खाते में ₹' + amt + ' उधार (सामान) लिखें — सही है?';
+  }
+  if (state.settings.style === 'mixed' && p.engine === 'rules'){
+    const tw = p.type === 'payment' ? 'cash' : 'khata (goods taken)';
+    return fmt('{name}{conn} ₹{amt} {tw} — {correct}', { name, conn: connFor(p), amt, tw, correct: CORRECT[dominantLang(p)] || 'correct?' });
+  }
+  return fmt(T('confirm'), { name, amt, type: typeDesc(p.type) });
+}
+function buildSavedText(entry){
+  const code = replyLangCode();
+  const name = entry.name;
+  const amt = Number(entry.amount).toLocaleString('en-IN');
+  if (code === 'te' || (entry.languages && entry.languages.includes('te'))){
+    return entry.type === 'payment'
+      ? 'సేవ్ అయింది — ' + name + ' నుండి ₹' + amt + ' నగదు జమ చేశాను.'
+      : 'సేవ్ అయింది — ' + name + ' ఖాతాలో ₹' + amt + ' బాకీ రాశాను (సరుకులు తీసుకున్నారు).';
+  }
+  if (code === 'hi' || (entry.languages && entry.languages.includes('hi'))){
+    return entry.type === 'payment'
+      ? 'सेव हो गया — ' + name + ' से ₹' + amt + ' नकद जमा किया।'
+      : 'सेव हो गया — ' + name + ' के खाते में ₹' + amt + ' उधार (सामान लिया) लिख दिया।';
+  }
+  if (state.settings.style === 'mixed' && entry.engine === 'rules'){
+    const tw = entry.type === 'payment' ? 'cash received' : 'khata (goods taken)';
+    return 'Saved — ' + name + ': ₹' + amt + ' ' + tw + '.';
+  }
+  return fmt(T('saved'), { name: entry.name, amt, type: typeDesc(entry.type) });
+}
+function buildBalanceText(name, bal, p){
+  const code = replyLangCode();
+  if (code === 'te'){
+    return bal > 0
+      ? name + ' షాపుకి ₹' + bal.toLocaleString('en-IN') + ' బాకీ ఇవ్వాల్సి ఉంది.'
+      : name + ' ఖాతా క్లియర్ (బాకీ ఏమీ లేదు).';
+  }
+  if (code === 'hi'){
+    return bal > 0
+      ? name + ' से दुकान को ₹' + bal.toLocaleString('en-IN') + ' बाकी लेना है।'
+      : name + ' का हिसाब पूरा चुकता है।';
+  }
+  if (state.settings.style === 'mixed' && p && p.engine === 'rules'){
+    return bal > 0
+      ? name + ' owes the shop ₹' + bal.toLocaleString('en-IN') + ' (goods taken)'
+      : name + ' account clear (zero balance)';
+  }
+  return bal > 0 ? fmt(T('balance'), { name, amt: bal.toLocaleString('en-IN') }) : fmt(T('balance_clear'), { name });
+}
+function buildSalesText(total){
+  return fmt(T('sales'), { amt: total.toLocaleString('en-IN') });
+}
+
+// ---------------- status / speech out ----------------
+function setStatus(msg){ $('#micStatus').textContent = msg; }
+function announce(msg){ const live = $('#live'); if (live) live.textContent = msg; }
+function speak(text, langCode){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const loc = LOCALE[langCode] || state.settings.lang || 'hi-IN';
+    u.lang = loc;
+    const vs = speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_','-').startsWith(loc.slice(0,2)));
+    if (vs.length) u.voice = vs[0];
+    u.rate = 1;
+    speechSynthesis.speak(u);
+  } catch(e){}
+}
+function reply(text){
+  announce(text);
+  speak(text, replyLangCode());
+}
+
+// ---------------- ledger logic ----------------
+function todayKey(){ const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function isToday(ts){ const d = new Date(ts); return (d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()) === todayKey(); }
+function balanceOf(customerId){
+  let bal = 0;
+  for (const e of state.entries){
+    if (e.customerId !== customerId) continue;
+    bal += (e.type === 'credit') ? e.amount : -e.amount;
+  }
+  return bal;
+}
+function todayTotals(){
+  let credit = 0, payment = 0;
+  for (const e of state.entries){
+    if (!isToday(e.ts)) continue;
+    if (e.type === 'credit') credit += e.amount; else payment += e.amount;
+  }
+  return { credit, payment, total: credit + payment };
+}
+function addCustomerIfNew(name, raw){
+  const m = BKP.matchCustomer(name, state.customers);
+  if (m.best && m.best.score >= 55 && m.all.filter(c=>c.score>=55).length === 1) return m.best.customer;
+  const c = { id: 'c_' + Date.now().toString(36) + Math.floor(Math.random()*1e4), name, aliases: raw && raw !== name ? [raw] : [] };
+  state.customers.push(c);
+  return c;
+}
+
+// ---------------- recognition (multi-pass, best-of-5 alternatives) ----------------
+const GOOD_SCORE = 56;
+function startListening(){
+  if (!SRClass){ setStatus(T('not_supported')); return; }
+  if (state.listening){ stopListening(); return; }
+  resetPending();
+  state.failStreak = 0;
+  const passes = [];
+  [state.settings.lang, 'en-IN', 'hi-IN'].forEach(l => { if (passes.indexOf(l) < 0) passes.push(l); });
+  state.attempt = { passes, idx: 0, best: null, done: false };
+  state.listening = true;
+  $('#micBtn').classList.add('listening');
+  startPass();
+}
+function startPass(){
+  const a = state.attempt;
+  if (!a || a.done) return;
+  let rec;
+  try { rec = new SRClass(); } catch(e){ finishAttempt(); return; }
+  a.rec = rec;
+  rec.lang = a.passes[a.idx];
+  rec.maxAlternatives = 5;
+  rec.interimResults = true;
+  rec.continuous = false;
+  const passTag = a.idx === 0 ? '' : ' [' + (LANG_BY_LOCALE[a.passes[a.idx]] || a.passes[a.idx]) + ']';
+  setStatus(T(a.idx === 0 ? 'listening' : 'retrying') + passTag);
+  rec.onresult = ev => {
+    const res = ev.results[ev.results.length - 1];
+    if (!res.isFinal){ setStatus((res[0].transcript || '').slice(0, 60) + '...'); return; }
+    for (let i = 0; i < res.length && i < 5; i++){
+      const alt = res[i];
+      const p = BKP.parseTranscript(alt.transcript, state.customers);
+      const sc = BKP.scoreParsed(p, typeof alt.confidence === 'number' ? alt.confidence : 0.6);
+      if (!a.best || sc > a.best.score) a.best = { score: sc, parsed: p, transcript: alt.transcript, conf: alt.confidence || 0.6, lang: rec.lang };
+    }
+    if (a.best && a.best.score >= GOOD_SCORE) finishAttempt();
+  };
+  rec.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+      a.done = true; state.listening = false; $('#micBtn').classList.remove('listening');
+      setStatus(T('mic_denied'));
+    } else if (ev.error === 'network'){
+      a.done = true; state.listening = false; $('#micBtn').classList.remove('listening');
+      setStatus(T('offline_ai'));
+    }
+    // no-speech / aborted: let onend move to the next pass
+  };
+  rec.onend = () => {
+    if (!a.done){
+      if (a.best && a.best.score >= GOOD_SCORE) finishAttempt();
+      else if (a.idx < a.passes.length - 1){ a.idx++; startPass(); }
+      else finishAttempt();
+    }
+  };
+  try { rec.start(); } catch(e){ finishAttempt(); }
+}
+function stopListening(){
+  state.listening = false;
+  $('#micBtn').classList.remove('listening');
+  try { if (state.attempt && state.attempt.rec) state.attempt.rec.stop(); } catch(e){}
+}
+function finishAttempt(){
+  const a = state.attempt;
+  if (!a || a.done) return;
+  a.done = true;
+  state.listening = false;
+  $('#micBtn').classList.remove('listening');
+  const b = a.best;
+  if (b && b.score >= 40 && b.parsed.intent !== 'unknown'){
+    setStatus('');
+    handleTranscript(b.transcript, 'rules', b.parsed);
+  } else {
+    state.failStreak++;
+    logFailed(b ? b.transcript : '', 'low-score');
+    if (b && b.transcript){
+      setStatus('');
+      handleTranscript(b.transcript, 'rules', b.parsed); // still show editable box
+    } else {
+      setStatus(T('try_again'));
+      if (state.failStreak >= 2) openManual(null);
+    }
+  }
+}
+function logFailed(transcript, reason){
+  const log = LSget('failed', []);
+  log.unshift({ ts: Date.now(), transcript: String(transcript || '').slice(0, 200), reason });
+  LSset('failed', log.slice(0, 50));
+}
+
+// ---------------- AI normaliser (bring-your-own-key, localStorage only) ----------------
+async function aiNormalise(transcript){
+  const ai = state.settings.ai || {};
+  if (!ai.key || !navigator.onLine) return null;
+  const ctrl = new AbortController();
+  const tmo = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(ai.endpoint || 'https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ai.key },
+      body: JSON.stringify({
+        model: ai.model || 'gpt-4o-mini',
+        temperature: 0,
+        messages: [ { role: 'system', content: AI_PROMPT }, { role: 'user', content: transcript } ]
+      }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tmo);
+    if (!res.ok) return null;
+    const data = await res.json();
+    let txt = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    txt = String(txt).replace(/```json|```/g, '').trim();
+    const j = JSON.parse(txt);
+    if (!j || typeof j !== 'object') return null;
+    let intent = j.intent === 'summary' ? 'sales' : (j.intent || 'unknown');
+    let type = j.type === 'cash' ? 'payment' : (j.type || null);
+    let customer = null;
+    if (j.customer){
+      const m = BKP.matchCustomer(String(j.customer), state.customers);
+      const strong = m.all.filter(c => c.score >= 55);
+      if (m.best && m.best.score >= 55 && strong.length === 1){
+        customer = { name: m.best.customer.name, customerId: m.best.customer.id, matched: true, ambiguous: null, raw: j.customer };
+      } else if (strong.length > 1){
+        customer = { name: null, customerId: null, matched: false, ambiguous: strong.slice(0,3).map(c=>c.customer.name), raw: j.customer };
+      } else {
+        const nm = String(j.customer);
+        customer = { name: /^[a-z]/.test(nm) ? nm.charAt(0).toUpperCase()+nm.slice(1) : nm, customerId: null, matched: false, ambiguous: null, raw: nm };
+      }
+    }
+    return {
+      intent, type, typeWord: null,
+      customer,
+      item: j.item ? { canonical: null, word: String(j.item) } : null,
+      qty: (j.quantity === undefined || j.quantity === null) ? null : Number(j.quantity),
+      unit: j.unit || null,
+      amount: (j.amount === undefined || j.amount === null) ? null : Number(j.amount),
+      languages: Array.isArray(j.languages) ? j.languages : ['en'],
+      confidence: typeof j.confidence === 'number' ? j.confidence : 0.5,
+      engine: 'ai',
+      raw: transcript
+    };
+  } catch(e){ clearTimeout(tmo); return null; }
+}
+
+// ---------------- pending confirm flow ----------------
+function resetPending(){
+  state.pending = null;
+  $('#fixCard').hidden = true;
+  $('#savedCard').hidden = true;
+  $('#answerCard').hidden = true;
+}
+function handleTranscript(text, engine, rulesParsed){
+  resetPending();
+  state.failStreak = 0;
+  showPending(text, rulesParsed || BKP.parseTranscript(text, state.customers), 'rules');
+  // optional AI pass replaces the rules preview when it comes back with something better
+  aiNormalise(text).then(ai => {
+    if (ai && state.pending && state.pending.transcript === text && ai.confidence >= 0.5 && ai.intent !== 'unknown'){
+      showPending(text, ai, 'ai');
+    } else if (ai === null && !navigator.onLine){
+      setStatus(T('offline_ai'));
+    }
+  });
+}
+function showPending(text, p, engine){
+  p.engine = engine;
+  state.pending = { transcript: text, parsed: p, engine, warned: false };
+  $('#fixCard').hidden = false;
+  $('#savedCard').hidden = true;
+  $('#answerCard').hidden = true;
+  $('#transcriptBox').value = text;
+  // chips
+  const names = (p.languages || []).map(l => BKP.LANG_NAME[l] || l).join(' + ');
+  $('#langChip').textContent = names || '—';
+  $('#engineChip').textContent = engine === 'ai' ? T('engine_ai') : T('engine_rules');
+  // ambiguous names -> two big buttons
+  const amb = $('#ambiguousBox');
+  if (p.customer && p.customer.ambiguous && p.customer.ambiguous.length > 1){
+    amb.hidden = false;
+    amb.innerHTML = '<p class="askline">' + esc(T('ask_name')) + '</p>' +
+      p.customer.ambiguous.map(n => '<button class="btn btn-name" data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') +
+      '<button class="btn btn-ghost btn-name" data-name="__other">' + esc(T('neither')) + '</button>';
+    $$('#ambiguousBox .btn-name').forEach(b => b.addEventListener('click', () => {
+      const n = b.getAttribute('data-name');
+      const pp = state.pending.parsed;
+      if (n === '__other'){ pp.customer = null; openManual(text); return; }
+      const m = BKP.matchCustomer(n, state.customers);
+      pp.customer = { name: n, customerId: m.best ? m.best.customer.id : null, matched: !!m.best, ambiguous: null, raw: n };
+      showPending(text, pp, engine);
+    }));
+  } else amb.hidden = true;
+  renderPreview(p, engine);
+  $('#saveBtn').textContent = T('save');
+  $('#cancelBtn').textContent = T('cancel');
+  // queries answer immediately; entries wait for confirm
+  if (p.intent === 'balance'){ answerBalance(p); }
+  else if (p.intent === 'sales'){ answerSales(p); }
+  else if (p.intent === 'undo'){ doUndo(true); }
+  else if (p.intent === 'confirm_yes' && state.pendingWaitConfirm){ saveEntry(true); }
+  else if (p.intent === 'confirm_no' && state.pendingWaitConfirm){ resetPending(); setStatus(T('tap_mic')); }
+}
+function renderPreview(p, engine){
+  const rows = [];
+  const row = (k, v) => '<div class="prow"><span class="plbl">' + esc(k) + '</span><span class="pval">' + v + '</span></div>';
+  rows.push(row(T('lbl_customer'), p.customer && p.customer.name
+    ? '<b>' + esc(p.customer.name) + '</b>' + (p.customer.matched ? '' : ' <span class="mini">' + esc(T('new_customer')) + '</span>')
+    : '<span class="missing">' + esc(T('ask_name')) + '</span>'));
+  rows.push(row(T('lbl_item'), p.item ? esc(p.item.canonical || p.item.word) + (p.item.canonical && p.item.word !== p.item.canonical ? ' <span class="mini">(' + esc(p.item.word) + ')</span>' : '') : '<span class="dim">' + esc(T('lbl_none')) + '</span>'));
+  rows.push(row(T('lbl_qty'), p.qty != null ? esc(p.qty) + ' ' + esc(p.unit || '') : '<span class="dim">' + esc(T('lbl_none')) + '</span>'));
+  rows.push(row(T('lbl_amount'), p.amount != null ? '<b class="amt">' + esc(rupee(p.amount)) + '</b>' : '<span class="missing">' + esc(T('ask_amount')) + '</span>'));
+  rows.push(row(T('lbl_type'), p.type ? '<span class="badge ' + (p.type === 'credit' ? 'b-credit' : 'b-payment') + '">' + esc(typeDesc(p.type)) + '</span>' : '<span class="dim">' + esc(T('lbl_none')) + '</span>'));
+  if (p.intent && p.intent !== 'entry'){
+    const lbl = { balance: T('intent_balance'), sales: T('intent_sales'), undo: T('intent_undo'), confirm_yes: T('yes'), confirm_no: T('no'), unknown: T('unknown') }[p.intent] || p.intent;
+    rows.push(row(T('lbl_type'), '<span class="badge b-intent">' + esc(lbl) + '</span>'));
+  }
+  $('#preview').innerHTML = rows.join('');
+  // confirm question line
+  const q = $('#confirmQ');
+  if (p.intent === 'entry'){
+    q.hidden = false;
+    q.textContent = buildConfirmText(p);
+    $('#saveBtn').hidden = false; $('#cancelBtn').hidden = false;
+  } else {
+    q.hidden = true;
+    $('#saveBtn').hidden = true; $('#cancelBtn').hidden = false;
+    $('#cancelBtn').textContent = T('ok');
+  }
+  $('#warnBox').hidden = true;
+}
+function answerBalance(p){
+  const card = $('#answerCard');
+  if (p.customer && p.customer.customerId){
+    const bal = balanceOf(p.customer.customerId);
+    const txt = buildBalanceText(p.customer.name, bal, p);
+    card.hidden = false;
+    card.innerHTML = '<p class="answer">' + esc(txt) + '</p>';
+    reply(txt);
+  } else if (p.customer && p.customer.name){
+    card.hidden = false;
+    card.innerHTML = '<p class="answer">' + esc(buildBalanceText(p.customer.name, 0, p)) + '</p><p class="mini">' + esc(T('new_customer')) + ': ' + esc(p.customer.name) + '</p>';
+    reply(buildBalanceText(p.customer.name, 0, p));
+  }
+  $('#fixCard').hidden = false;
+  $('#saveBtn').hidden = true;
+}
+function answerSales(p){
+  const t = todayTotals();
+  const txt = buildSalesText(t.credit) + (t.payment ? ' (' + fmt(T('intent_sales'), {amt:''}) .replace(/:/g,'') + ' cash ' + t.payment.toLocaleString('en-IN') + ')' : '');
+  $('#answerCard').hidden = false;
+  $('#answerCard').innerHTML = '<p class="answer">' + esc(txt) + '</p>';
+  reply(txt);
+  $('#fixCard').hidden = false;
+  $('#saveBtn').hidden = true;
+}
+
+// saving
+function unusualThreshold(){
+  const amts = state.entries.map(e => e.amount).sort((a,b)=>a-b);
+  if (amts.length < 3) return 5000;
+  const med = amts[Math.floor(amts.length/2)];
+  return Math.max(1000, med * 10);
+}
+function saveEntry(force){
+  const pend = state.pending;
+  if (!pend) return;
+  const p = pend.parsed;
+  if (p.intent !== 'entry'){ resetPending(); return; }
+  if (!p.customer || !p.customer.name){ setStatus(T('ask_name')); openManual(pend.transcript); return; }
+  if (p.amount == null || !(p.amount > 0)){ setStatus(T('ask_amount')); openManual(pend.transcript, p); return; }
+  // confirm-unusual-amount guard (needs a second tap / second "haan")
+  if (!force && !pend.warned && p.amount > unusualThreshold()){
+    pend.warned = true;
+    const wb = $('#warnBox');
+    wb.hidden = false;
+    wb.textContent = fmt(T('unusual'), { amt: rupee(p.amount) });
+    state.pendingWaitConfirm = true;
+    reply(fmt(T('unusual'), { amt: rupee(p.amount) }));
+    return;
+  }
+  const cust = p.customer.customerId
+    ? state.customers.find(c => c.id === p.customer.customerId) || addCustomerIfNew(p.customer.name, p.customer.raw)
+    : addCustomerIfNew(p.customer.name, p.customer.raw);
+  const entry = {
+    id: 'e_' + Date.now().toString(36) + Math.floor(Math.random()*1e4),
+    ts: Date.now(),
+    customerId: cust.id,
+    name: cust.name,
+    item: p.item ? (p.item.canonical || p.item.word) : null,
+    itemWord: p.item ? p.item.word : null,
+    qty: p.qty, unit: p.unit,
+    amount: Math.round(p.amount),
+    type: p.type === 'payment' ? 'payment' : 'credit', // explicit map: cash/credit/pay
+    typeWord: typeWordFor(p),
+    languages: p.languages || [],
+    engine: p.engine || 'rules',
+    transcript: pend.transcript
+  };
+  state.entries.push(entry);
+  saveStore();
+  state.pendingWaitConfirm = false;
+  resetPending();
+  renderLedger();
+  $('#savedCard').hidden = false;
+  const txt = buildSavedText(entry);
+  $('#savedMsg').textContent = txt;
+  setStatus('');
+  reply(txt);
+  $('#undoBtn').textContent = T('undo');
+}
+function doUndo(fromVoice){
+  if (!state.entries.length){
+    setStatus(T('ledger_empty'));
+    return;
+  }
+  const last = state.entries.pop();
+  saveStore();
+  renderLedger();
+  resetPending();
+  const txt = T('undone') + ' (' + last.name + ' ' + rupee(last.amount) + ')';
+  setStatus(txt);
+  announce(txt);
+  if (fromVoice) reply(T('undone'));
+}
+
+// manual form
+function openManual(prefill, parsed){
+  const card = $('#manualCard');
+  card.hidden = false;
+  if (prefill) $('#m_transcript').value = prefill;
+  $('#m_name').value = parsed && parsed.customer && parsed.customer.name || '';
+  $('#m_amount').value = parsed && parsed.amount != null ? parsed.amount : '';
+  $('#m_qty').value = parsed && parsed.qty != null ? parsed.qty : '';
+  $('#m_unit').value = parsed && parsed.unit || 'kg';
+  $('#m_type').value = parsed && parsed.type === 'payment' ? 'payment' : 'credit';
+  $('#m_item').value = parsed && parsed.item ? (parsed.item.word || parsed.item.canonical || '') : '';
+  $('#m_name').focus();
+}
+function saveManual(){
+  const name = $('#m_name').value.trim();
+  const amount = parseFloat($('#m_amount').value);
+  if (!name){ setStatus(T('name_missing')); return; }
+  if (!(amount > 0)){ setStatus(T('amt_missing')); return; }
+  const type = $('#m_type').value === 'payment' ? 'payment' : 'credit';
+  const cust = addCustomerIfNew(name, name);
+  const qty = $('#m_qty').value ? parseFloat($('#m_qty').value) : null;
+  const entry = {
+    id: 'e_' + Date.now().toString(36) + Math.floor(Math.random()*1e4),
+    ts: Date.now(),
+    customerId: cust.id, name: cust.name,
+    item: $('#m_item').value.trim() || null, itemWord: $('#m_item').value.trim() || null,
+    qty, unit: qty ? $('#m_unit').value : null,
+    amount: Math.round(amount),
+    type,
+    typeWord: typeDesc(type),
+    languages: [replyLangCode()],
+    engine: 'manual',
+    transcript: $('#m_transcript').value || ''
+  };
+  state.entries.push(entry);
+  saveStore();
+  $('#manualCard').hidden = true;
+  renderLedger();
+  const txt = buildSavedText(entry);
+  $('#savedCard').hidden = false;
+  $('#savedMsg').textContent = txt;
+  reply(txt);
+}
+
+// ---------------- ledger view ----------------
+function renderLedger(){
+  const t = todayTotals();
+  $('#todayTotal').innerHTML = esc(T('today_total')) + ': <b>' + esc(rupee(t.credit)) + '</b> <span class="mini">(' +
+    esc(typeDesc('credit')) + ' ' + t.credit.toLocaleString('en-IN') + ' · ' + esc(typeDesc('payment')) + ' ' + t.payment.toLocaleString('en-IN') + ')</span>';
+  const todays = state.entries.filter(e => isToday(e.ts)).slice().reverse();
+  const list = $('#entriesList');
+  if (!todays.length){
+    list.innerHTML = '<p class="dim">' + esc(T('ledger_empty')) + '</p>';
+  } else {
+    list.innerHTML = todays.map(e =>
+      '<div class="entry"><div class="e-main"><span class="e-name">' + esc(e.name) + '</span>' +
+      (e.item ? '<span class="e-item">' + esc(e.item) + (e.qty ? ' · ' + esc(e.qty) + ' ' + esc(e.unit||'') : '') + '</span>' : '') +
+      '<span class="e-lang mini">' + esc((e.languages||[]).map(l => BKP.LANG_NAME[l] || l).join(' + ')) + '</span></div>' +
+      '<div class="e-side"><span class="badge ' + (e.type === 'credit' ? 'b-credit' : 'b-payment') + '">' + esc(typeDesc(e.type)) + '</span>' +
+      '<b class="e-amt">' + esc(rupee(e.amount)) + '</b>' +
+      '<button class="iconbtn" data-del="' + esc(e.id) + '" aria-label="undo entry">×</button></div></div>'
+    ).join('');
+    $$('#entriesList [data-del]').forEach(b => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-del');
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveStore(); renderLedger();
+    }));
+  }
+  const bals = state.customers.map(c => ({ c, bal: balanceOf(c.id) })).sort((a,b) => b.bal - a.bal);
+  $('#balancesList').innerHTML = bals.map(x =>
+    '<div class="balrow"><span>' + esc(x.c.name) + '</span><div style="text-align:right"><b class="' + (x.bal > 0 ? 'owe' : 'clearb') + '">' +
+    (x.bal > 0 ? esc(rupee(x.bal)) : esc(T('balance_clear'))) + '</b>' +
+    (x.bal > 0 ? '<div class="mini" style="color:var(--muted)">' + (replyLangCode() === 'te' ? 'షాపుకి బాకీ ఉన్నారు' : replyLangCode() === 'hi' ? 'दुकान को बाकी देना है' : 'customer owes shop') + '</div>' : '') +
+    '</div></div>'
+  ).join('');
+}
+
+// ---------------- demo mode (no mic needed) ----------------
+async function runDemo(){
+  if (state.demoRunning){ state.demoRunning = false; return; }
+  state.demoRunning = true;
+  $('#demoBtn').textContent = T('demo_stop');
+  for (const ph of DEMO_PHRASES){
+    if (!state.demoRunning) break;
+    resetPending();
+    // "typed" transcript (instant under reduced motion)
+    const box = $('#transcriptBox');
+    $('#fixCard').hidden = true;
+    if (motionOK()){
+      for (let i = 1; i <= ph.length; i += 3){ box.value = ph.slice(0, i); await sleep(18); if (!state.demoRunning) break; }
+    }
+    box.value = ph;
+    const p = BKP.parseTranscript(ph, state.customers);
+    showPending(ph, p, 'rules');
+    await sleep(motionOK() ? 1400 : 400);
+    if (!state.demoRunning) break;
+    saveEntry(true);
+    await sleep(motionOK() ? 1300 : 300);
+  }
+  state.demoRunning = false;
+  $('#demoBtn').textContent = T('demo');
+  setStatus(T('demo_done'));
+}
+
+// ---------------- tests view ----------------
+function runTests(){
+  const B = window.BKP;
+  const rows = [];
+  let pass = 0;
+  B.CASES.forEach((c, i) => {
+    const r = B.parseTranscript(c.t, B.SEED_CUSTOMERS);
+    const got = { intent: r.intent, customer: r.customer && r.customer.name || null, item: r.item && r.item.canonical || null, qty: r.qty, unit: r.unit, amount: r.amount, type: r.type };
+    const bad = [];
+    for (const k in c.e) if (got[k] !== c.e[k]) bad.push(k + '=' + JSON.stringify(got[k]) + ' want ' + JSON.stringify(c.e[k]));
+    const ok = bad.length === 0;
+    if (ok) pass++;
+    rows.push('<tr class="' + (ok ? 'tr-ok' : 'tr-bad') + '"><td>' + (i+1) + '</td><td class="mono">' + esc(c.t) + '</td><td class="mono">' +
+      esc(Object.entries(c.e).map(([k,v]) => k + '=' + v).join(', ')) + '</td><td class="mono">' +
+      esc(bad.length ? bad.join('; ') : Object.entries(got).filter(([k,v]) => v !== null).map(([k,v]) => k + '=' + v).join(', ')) +
+      '</td><td>' + (ok ? 'PASS' : 'FAIL') + '</td></tr>');
+  });
+  $('#testsSummary').textContent = pass + ' / ' + B.CASES.length + ' pass';
+  $('#testsBody').innerHTML = rows.join('');
+  return pass;
+}
+function copyTestResults(){
+  const B = window.BKP;
+  const lines = ['| # | Transcript | Expected | Result |','|---|------------|----------|--------|'];
+  B.CASES.forEach((c, i) => {
+    const r = B.parseTranscript(c.t, B.SEED_CUSTOMERS);
+    const got = { intent: r.intent, customer: r.customer && r.customer.name || null, item: r.item && r.item.canonical || null, qty: r.qty, unit: r.unit, amount: r.amount, type: r.type };
+    const ok = Object.keys(c.e).every(k => got[k] === c.e[k]);
+    lines.push('| ' + (i+1) + ' | `' + c.t + '` | ' + Object.entries(c.e).map(([k,v]) => k + '=' + v).join(', ') + ' | ' + (ok ? 'pass' : 'FAIL') + ' |');
+  });
+  const ta = document.createElement('textarea');
+  ta.value = lines.join('\n');
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); setStatus('copied'); } catch(e){}
+  document.body.removeChild(ta);
+}
+
+// ---------------- settings ----------------
+function exportCSV(){
+  const rows = [['timestamp','name','type','item','qty','unit','amount','engine','transcript']];
+  state.entries.forEach(e => rows.push([new Date(e.ts).toISOString(), e.name, e.type, e.item||'', e.qty||'', e.unit||'', e.amount, e.engine, (e.transcript||'').replace(/"/g,'""')]));
+  const csv = rows.map(r => r.map(v => '"' + String(v) + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bolkhata.csv';
+  a.click();
+}
+function resetData(){
+  state.customers = JSON.parse(JSON.stringify(BKP.SEED_CUSTOMERS));
+  state.entries = [];
+  LSset('failed', []);
+  saveStore();
+  renderLedger();
+  renderFailed();
+  setStatus(T('reset_data'));
+}
+function renderFailed(){
+  const log = LSget('failed', []);
+  const el = $('#failedList');
+  if (!log.length){ el.innerHTML = '<span class="dim">—</span>'; return; }
+  el.innerHTML = log.slice(0, 10).map(f => '<div class="flog"><span class="mono">' + esc(f.transcript || '(silence)') + '</span> <span class="mini">' + esc(f.reason) + '</span></div>').join('');
+}
+
+// ---------------- views / init ----------------
+function showView(v){
+  state.view = v;
+  ['speak','ledger','settings','tests'].forEach(x => { const el = $('#view-' + x); if (el) el.hidden = (x !== v); });
+  $$('.tabbtn').forEach(b => b.classList.toggle('active', b.getAttribute('data-view') === v));
+  if (v === 'ledger') renderLedger();
+  if (v === 'tests') runTests();
+  if (v === 'settings'){ renderFailed(); }
+}
+function applyTheme(){
+  let dark = state.settings.dark;
+  if (dark === null || dark === undefined){
+    try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){ dark = true; }
+  }
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  $('#themeBtn').setAttribute('aria-pressed', String(!!dark));
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark';
+  state.settings.dark = !cur;
+  saveStore(); applyTheme();
+}
+function applyStrings(){
+  $('#langLabel').textContent = T('lang_label');
+  $('#micStatus').textContent = SRClass ? T('tap_mic') : T('not_supported');
+  $('#demoBtn').textContent = state.demoRunning ? T('demo_stop') : T('demo');
+  $('#manualBtn').textContent = T('manual');
+  $('#undoBtn').textContent = T('undo');
+  $('#transcriptBox').setAttribute('placeholder', T('transcript_ph'));
+  $('#tab-speak .tlbl').textContent = T('tab_speak');
+  $('#tab-ledger .tlbl').textContent = T('tab_ledger');
+  $('#tab-settings .tlbl').textContent = T('tab_settings');
+  $('#setLangTitle').textContent = T('set_lang');
+  $('#setStyleTitle').textContent = T('set_style');
+  $('#styleMixed').nextElementSibling.textContent = T('style_mixed');
+  $('#stylePure').nextElementSibling.textContent = T('style_pure');
+  $('#setAiTitle').textContent = T('set_ai');
+  $('#aiNote').textContent = T('ai_note');
+  $('#aiKey').previousElementSibling.textContent = T('ai_key');
+  $('#aiEndpoint').previousElementSibling.textContent = T('ai_endpoint');
+  $('#aiModel').previousElementSibling.textContent = T('ai_model');
+  $('#themeBtn2').textContent = T('dark');
+  $('#exportBtn').textContent = T('export_csv');
+  $('#resetBtn').textContent = T('reset_data');
+  $('#failedTitle').textContent = T('failed_log');
+  $('#clearLogBtn').textContent = T('clear');
+  $('#testsLink').textContent = T('tests');
+  $('#entriesTitle').textContent = T('entries_title');
+  $('#balancesTitle').textContent = T('balances_title');
+  document.documentElement.lang = replyLangCode();
+}
+function init(){
+  // language dropdown — sets engine locale AND reply language (one control, never a vocabulary filter)
+  const sel = $('#langSel');
+  LANGS.forEach(l => {
+    const o = document.createElement('option');
+    o.value = l.locale; o.textContent = l.label;
+    sel.appendChild(o);
+  });
+  sel.value = state.settings.lang;
+  sel.addEventListener('change', () => {
+    state.settings.lang = sel.value;
+    saveStore(); applyStrings();
+    setStatus(T('tap_mic'));
+  });
+  // theme
+  applyTheme();
+  $('#themeBtn').addEventListener('click', toggleTheme);
+  $('#themeBtn2').addEventListener('click', toggleTheme);
+  // style radios
+  $('#styleMixed').checked = state.settings.style !== 'pure';
+  $('#stylePure').checked = state.settings.style === 'pure';
+  $('#styleMixed').addEventListener('change', () => { state.settings.style = 'mixed'; saveStore(); });
+  $('#stylePure').addEventListener('change', () => { state.settings.style = 'pure'; saveStore(); });
+  // AI settings
+  $('#aiKey').value = (state.settings.ai && state.settings.ai.key) || '';
+  $('#aiEndpoint').value = (state.settings.ai && state.settings.ai.endpoint) || '';
+  $('#aiModel').value = (state.settings.ai && state.settings.ai.model) || '';
+  ['aiKey','aiEndpoint','aiModel'].forEach(id => $('#' + id).addEventListener('input', () => {
+    state.settings.ai = { key: $('#aiKey').value.trim(), endpoint: $('#aiEndpoint').value.trim(), model: $('#aiModel').value.trim() };
+    saveStore();
+  }));
+  // mic + buttons
+  $('#micBtn').addEventListener('click', startListening);
+  $('#demoBtn').addEventListener('click', runDemo);
+  $('#manualBtn').addEventListener('click', () => openManual(null));
+  $('#m_save').addEventListener('click', saveManual);
+  $('#m_cancel').addEventListener('click', () => { $('#manualCard').hidden = true; });
+  $('#saveBtn').addEventListener('click', () => saveEntry(false));
+  $('#cancelBtn').addEventListener('click', () => { state.pendingWaitConfirm = false; resetPending(); setStatus(T('tap_mic')); });
+  $('#undoBtn').addEventListener('click', () => doUndo(false));
+  $('#exportBtn').addEventListener('click', exportCSV);
+  $('#resetBtn').addEventListener('click', resetData);
+  $('#clearLogBtn').addEventListener('click', () => { LSset('failed', []); renderFailed(); });
+  $('#testsLink').addEventListener('click', e => { e.preventDefault(); showView('tests'); });
+  $('#copyTestsBtn').addEventListener('click', copyTestResults);
+  $('#rerunTestsBtn').addEventListener('click', runTests);
+  // editable transcript re-runs the parser
+  let deb = null;
+  $('#transcriptBox').addEventListener('input', () => {
+    clearTimeout(deb);
+    deb = setTimeout(() => {
+      const text = $('#transcriptBox').value.trim();
+      if (!text || !state.pending) return;
+      const p = BKP.parseTranscript(text, state.customers);
+      showPending(text, p, 'rules');
+    }, 400);
+  });
+  // tabs
+  $$('.tabbtn').forEach(b => b.addEventListener('click', () => showView(b.getAttribute('data-view'))));
+  // hash routing (hidden tests view)
+  const route = () => { if (location.hash === '#tests' || location.hash === '#test') showView('tests'); };
+  window.addEventListener('hashchange', route); route();
+  // online/offline badge
+  window.addEventListener('online', () => setStatus(T('tap_mic')));
+  window.addEventListener('offline', () => setStatus(T('offline_ai')));
+  if (!SRClass) $('#micBtn').disabled = true;
+  // warm TTS voices
+  try { speechSynthesis.getVoices(); } catch(e){}
+  applyStrings();
+  renderLedger();
+  showView(location.hash === '#tests' ? 'tests' : 'speak');
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>

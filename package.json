@@ -1,0 +1,16 @@
+{
+  "name": "hackflow-khata",
+  "version": "1.0.0",
+  "description": "HackFlow Khata — voice-first bookkeeping for India's kirana shops",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "khata",
+    "voice",
+    "kirana",
+    "bookkeeping"
+  ],
+  "license": "MIT"
+}
