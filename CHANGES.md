@@ -1,5 +1,18 @@
 # BolKhata v2 — list of changes
 
+## v2.1 — "Who owes whom" fix (user-reported)
+
+**Reported bug:** a Telugu credit entry ("గ్యాస్టాన్ ku 200 అప్పు") was read back as `Saved — గ్యాస్టాన్ ku 200 అప్పు.` — with no direction it reads like the shopkeeper took money from the customer. The actual intent was: the customer took goods on credit, so the khata should record the customer **owing** ₹200 and update the balance.
+
+**Fix — direction is now explicit everywhere:**
+
+- **Read-back spells out who owes whom**, in all 10 languages, for both types. Telugu credit now reads: `Saved — గ్యాస్టాన్ ku 200 అప్పు (సరుకు అప్పుపై తీసుకున్నారు — మీకు బాకీ). Khata updated — గ్యాస్టాన్ owes ₹200.` Payment (Hindi): `Saved — Meena ne 300 diye (ने पैसे दिए — हिसाब घटेगा). Khata updated — …`. The spoken reply uses the same text, so the voice reply can never be misheard as the shopkeeper taking money.
+- **Connector fix for payments:** credit keeps the dative (`Ramu ku appu` = appu *to* Ramu), payments now use the agent marker (`Meena **ne** 300 diye` = she *gave*; `ਦਿੱਤਾ/આપ્યા/दिले` likewise). Earlier, payments were read back with the dative — literally "money was given to Meena" — the exact "shopkeeper took money" misreading.
+- **Confirm card:** the type badge carries the direction gloss ("సరుకు అప్పుపై తీసుకున్నారు — మీకు బాకీ" / "डब्बु इच्चारु — बाकी तग्गुतुंदि"), and **two big toggle buttons** (అప్పు ⇄ నగదు / credit ⇄ cash) let the shopkeeper flip the direction before writing the khata. The read-back then uses the corrected direction.
+- **Khata view direction-true:** header shows **To collect ₹X · Received ₹Y** (వసూలు / వచ్చింది) instead of a bare "today total"; entries show signed `+₹200` (udhaar, red) / `−₹300` (paid, green); balances read "**బాకీ ₹200**" (owes) instead of a bare number, and cleared customers say so explicitly.
+- **Parser hardening:** a weak phonetic-skeleton-only customer match ("Suresh" ≈ "Sharma") no longer passes as *matched* — it falls through to the case-marker pass and is handled as a new customer; 3 direction-lock test cases added (`Gyastaan ku 200 appu`, `Suresh ne paanch sau cash diya`, `Meena ne teen sau cash diye`). Suite now **34/34 pass** (was 31/31).
+- Also fixed: a `{name}` placeholder leaked into the "khata clear" balance rows; the double full stop in the cleared-customer read-back.
+
 Upgrade of the voice-first khata prototype for the hackathon submission. Baseline: the previous single-language demo prototype (the referenced `index.html` attachment did not come through the upload, so this list maps the full upgrade against the original spec's requirements; every item below is implemented and verified in the shipped `index.html`).
 
 ## 1. Recognition strategy (spec §1)
@@ -36,13 +49,6 @@ Upgrade of the voice-first khata prototype for the hackathon submission. Baselin
 - Explicit handling for silence (try-again message), denied mic, unsupported browser (banner + demo still available) and offline (rules parser, AI skipped, status shown).
 - Failed transcripts logged to localStorage with reason; viewable and clearable in Settings.
 - **Bug fix:** read-back type now comes from an explicit `credit/payment` map on the saved entry — cash payments are never read back as "udhaar".
-- **Clarified Kirana credit direction (goods taken vs money taken):**
-  - Resolved ambiguity where credit entries sounded like the shopkeeper took money from the customer (`అప్పు` in Telugu).
-  - Explicitly clarified customer taking goods on credit vs paying cash across Telugu, Hindi, and English.
-  - Added Telugu verbs & terms: `సరుకులు` (sarukulu), `సామాన్లు` (saamanlu), `తీసుకున్నాడు` (teesukunnadu / took goods), `ఖాతా` / `ఖాతాలో` (in khata), `రాయి` / `రాయండి` (write), `బాకీ` (baaki / customer owes shop).
-  - Fixed Telugu connector from `' ku'` to `' ki'`.
-  - Updated balances list to explicitly show customer owes the shop (`షాపుకి బాకీ ఉన్నారు`).
-  - Added new test cases verifying credit when taking goods, passing 34/34 tests.
 
 ## 7. Demo mode (spec §7)
 - **Demo (no mic)** button replays 5 mixed phrases — Hinglish, Tanglish, Tenglish (Telugu script), Manglish, and a payment — through the real pipeline: typed transcript, language chip, confirm, spoken read-back, khata update. Cancellable; instant under reduced-motion.

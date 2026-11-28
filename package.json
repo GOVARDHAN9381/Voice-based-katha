@@ -4,7 +4,8 @@
   "description": "HackFlow Khata — voice-first bookkeeping for India's kirana shops",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node scripts/test_parser.js"
   },
   "keywords": [
     "khata",
