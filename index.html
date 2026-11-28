@@ -1343,35 +1343,21 @@ function dirText(type, langCode){
 }
 function dirForParsed(p){ return dirText(p.type, dominantLang(p)); }
 function buildConfirmText(p){
-  if (state.settings.style === 'mixed' && p.engine === 'rules'){
-    const name = p.customer ? p.customer.name : '?';
-    const amt = p.amount != null ? Number(p.amount).toLocaleString('en-IN') : '?';
-    return fmt('{name}{conn} {amt} {tw} ({dir}) — {correct}', { name, conn: connFor(p, p.type), amt, tw: typeWordFor(p), dir: dirForParsed(p), correct: CORRECT[dominantLang(p)] || 'correct?' });
-  }
-  return fmt(T('confirm'), { name: p.customer ? p.customer.name : '?', amt: p.amount != null ? Number(p.amount).toLocaleString('en-IN') : '?', type: typeDesc(p.type), dir: dirText(p.type, replyLangCode()) });
+  const name = p.customer ? p.customer.name : '?';
+  const amt = p.amount != null ? Number(p.amount).toLocaleString('en-IN') : '?';
+  return fmt(T('confirm'), { name, amt, type: typeDesc(p.type), dir: dirText(p.type, replyLangCode()) });
 }
 function buildSavedText(entry){
   const bal = balanceOf(entry.customerId);
   const amtS = Number(entry.amount).toLocaleString('en-IN');
-  const balS = Number(bal).toLocaleString('en-IN');
-  const update = bal > 0
-    ? 'Khata updated — ' + entry.name + ' owes ₹' + balS + '.'
-    : 'Khata updated — ' + fmt(T('balance_clear'), { name: entry.name });
-  if (state.settings.style === 'mixed' && entry.engine === 'rules'){
-    const dom = dominantLang(entry);
-    return 'Saved — ' + entry.name + connFor(entry, entry.type) + ' ' + amtS + ' ' + entry.typeWord +
-      ' (' + dirText(entry.type, dom) + '). ' + update;
-  }
+  const balS = Number(Math.abs(bal)).toLocaleString('en-IN');
   const key = entry.type === 'payment' ? 'saved_payment' : 'saved_credit';
-  return fmt(T(key), { name: entry.name, amt: amtS, tw: entry.typeWord, dir: dirText(entry.type, replyLangCode()), bal: balS });
+  return fmt(T(key), { name: entry.name, amt: amtS, tw: typeDesc(entry.type), dir: dirText(entry.type, replyLangCode()), bal: balS });
 }
 function buildBalanceText(name, bal, p){
-  if (state.settings.style === 'mixed' && p && p.engine === 'rules'){
-    if (bal > 0) return name + connFor(p, 'credit') + ' ' + bal.toLocaleString('en-IN') + ' ' + (p.typeWord || T('owes_word')) + ' — ' + name + ' owes you.';
-    if (bal < 0) return name + ' paid extra ₹' + Math.abs(bal).toLocaleString('en-IN') + ' — advance with you.';
-    return name + ': ' + T('balance_clear');
-  }
-  return bal > 0 ? fmt(T('balance'), { name, amt: bal.toLocaleString('en-IN') }) : fmt(T('balance_clear'), { name });
+  if (bal > 0) return fmt(T('balance'), { name, amt: bal.toLocaleString('en-IN') });
+  if (bal < 0) return fmt(T('balance'), { name, amt: Math.abs(bal).toLocaleString('en-IN') });
+  return fmt(T('balance_clear'), { name });
 }
 function buildSalesText(total){
   return fmt(T('sales'), { amt: total.toLocaleString('en-IN') });
