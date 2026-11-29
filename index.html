@@ -1500,34 +1500,10 @@ function logFailed(transcript, reason){
   LSset('failed', log.slice(0, 50));
 }
 
-// ---------------- AI normaliser (Gemini API) ----------------
-const GEMINI_KEY_DEFAULT = 'AIzaSyAQ.Ab8RN6K2Dk5ZeyGPtgHK3ABrEEWTqXIAYiVvlKHCm2FzX_M2uA';
+// ---------------- AI normaliser (disabled — rules parser is sufficient for prototype) ----------------
 async function aiNormalise(transcript){
-  const ai = state.settings.ai || {};
-  const key = ai.key || GEMINI_KEY_DEFAULT;
-  if (!navigator.onLine) return null;
-  const model = ai.model || 'gemini-2.0-flash';
-  const endpoint = ai.endpoint ||
-    'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key;
-  const ctrl = new AbortController();
-  const tmo = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: AI_PROMPT + '\n\nTranscript: ' + transcript }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 256 }
-      }),
-      signal: ctrl.signal
-    });
-    clearTimeout(tmo);
-    if (!res.ok) return null;
-    const data = await res.json();
-    let txt = (data.candidates && data.candidates[0] && data.candidates[0].content &&
-               data.candidates[0].content.parts && data.candidates[0].content.parts[0] &&
-               data.candidates[0].content.parts[0].text) || '';
-    txt = String(txt).replace(/```json|```/g, '').trim();
+  void transcript; // AI not used — rules parser handles all cases offline
+  return null;
     const j = JSON.parse(txt);
     if (!j || typeof j !== 'object') return null;
     let intent = j.intent === 'summary' ? 'sales' : (j.intent || 'unknown');
@@ -1996,18 +1972,10 @@ function init(){
   $('#stylePure').checked = state.settings.style === 'pure';
   $('#styleMixed').addEventListener('change', () => { state.settings.style = 'mixed'; saveStore(); });
   $('#stylePure').addEventListener('change', () => { state.settings.style = 'pure'; saveStore(); });
-  // AI settings — pre-fill Gemini defaults if not set
-  if (!state.settings.ai || !state.settings.ai.key) {
-    state.settings.ai = {
-      key: GEMINI_KEY_DEFAULT,
-      endpoint: '',
-      model: 'gemini-2.0-flash'
-    };
-    saveStore();
-  }
-  $('#aiKey').value = (state.settings.ai && state.settings.ai.key) || GEMINI_KEY_DEFAULT;
+  // AI settings
+  $('#aiKey').value = (state.settings.ai && state.settings.ai.key) || '';
   $('#aiEndpoint').value = (state.settings.ai && state.settings.ai.endpoint) || '';
-  $('#aiModel').value = (state.settings.ai && state.settings.ai.model) || 'gemini-2.0-flash';
+  $('#aiModel').value = (state.settings.ai && state.settings.ai.model) || '';
   ['aiKey','aiEndpoint','aiModel'].forEach(id => $('#' + id).addEventListener('input', () => {
     state.settings.ai = { key: $('#aiKey').value.trim(), endpoint: $('#aiEndpoint').value.trim(), model: $('#aiModel').value.trim() };
     saveStore();
